@@ -36,14 +36,14 @@ A numbered list of every committed write: time, store, key, value and which earl
 **10. How does the fast engine work?**
 It replays the log up to each store's backup time, in memory. Then it runs the real app code on the remaining messages and checks the rules. One plan takes about one millisecond.
 
-**11. What does the real engine do?**
-It loads the real stores, takes real backups, deletes everything, restores, restarts the app and checks. It confirms what the fast engine says.
+**11. Do the textbook fixes solve the problem?**
+Not alone. An outbox sends forgotten jobs again, and without an idempotency key the customer pays twice, about once in two disasters. Both together are clean, but the score only falls from 79.3 to 76.9. They cannot bring back an order that is in no backup. The repair step can, because the payment company remembers it.
 
-**12. What if they disagree?**
-Then one of them has a bug. The experiment lists every disagreement with the exact records. The comparison covers every record in every store, not only the score.
+**12. What does the real engine add, and what if the two disagree?**
+It loads real stores, takes real backups, deletes everything, restores, restarts the app and compares every record with the fast engine. All 120 plans agreed. A disagreement would be a bug, and the experiment would list the exact records.
 
 **13. Is the fast engine perfect?**
-No. It assumes a backup is an instant copy. In live mode a backup takes time and customers keep writing. Live results can therefore differ from the prediction, and the report shows by how much.
+No. It assumes a backup is an instant copy. In live mode a few records differ. I first thought that slow backups would make this worse. I tested it and was wrong: a consistent snapshot may take long, but a naive page-by-page export caused contradictions in all 16 runs.
 
 **14. Why is the payment ledger never wiped?**
 It belongs to another company. A real disaster in our cloud does not delete their records. That makes it an independent witness.
@@ -65,8 +65,8 @@ On small runs, AI-guided search needed 22 tests (median) to reach 95 percent of 
 **19. So did AI help?**
 Yes for finding a good result with few tests. With many tests, plain guided search is equally good: on normal runs it ended at 99.4 percent and AI-guided at 98.9 percent. The AI ranking without local search got stuck near 80 percent.
 
-**20. What does the model learn from?**
-From simulated runs of this project. Inputs are gaps between backups and counts of writes in those gaps. Training uses 60 runs and testing uses 20 other runs, split by seed.
+**20. How does the AI model learn, and how do you test it fairly?**
+From simulated runs. Its inputs are gaps between backups and counts of writes in those gaps. Training uses 60 runs and testing uses 20 other runs, split by seed, so it is never tested on a run that it knows.
 
 **21. An R² of 0.999 looks too good. Why?**
 Most of the total score is lost data, which grows directly with the age of the backup, so it is easy to predict. The harder part, torn damage, has an R² of 0.965, and the ranking inside one run is weaker (0.91).
@@ -88,13 +88,13 @@ No. About 11 orders per run (median) still had no prescription file. No repair c
 **26. Does it help to back up everything at the same instant?**
 It removes TORN damage completely. But the broken-rule score hardly changes (90.5 against 91.2), because more payments then have no order. That surprised me, and it shows that alignment alone is not the answer. The BAC paper mentions the same price in words: going back to the oldest backup is consistent but loses more data.
 
-**27. Does a short write pause help?**
-Only if it lasts until the last backup has started. It then removes TORN damage. It also delays customers' writes, and it does not help against EXTERNAL damage.
+**27. How does the app scale, and what if a worker dies?**
+I ran it on a small Kubernetes cluster. Eight workers finished the waiting orders eight times faster than one. I killed 35 workers during the work: all 800 orders were finished, but 23 customers were charged twice. With the idempotency key it was zero.
 
 ## Cloud and limits
 
-**28. What are RPO and RTO?**
-RPO is how much recent data we may lose, measured in time. RTO is how fast we must be back. Both limits are in `config/settings.yaml`, and every incident report shows pass or fail.
+**28. What are RPO and RTO, and does a write pause help?**
+RPO is how much recent data we may lose, measured in time. RTO is how fast we must be back. A write pause helps only if it lasts until the last backup has started. It then removes TORN damage, but customers have to wait and payment problems stay.
 
 **29. Did you use real AWS?**
 No. The public version runs on Floci, a free local emulator, with real Lambda containers. The seconds I measured say nothing about real AWS.

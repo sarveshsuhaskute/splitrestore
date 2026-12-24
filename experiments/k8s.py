@@ -6,6 +6,7 @@ Only the app runs in the cluster. The stores are the same ones that the private 
 """
 import json
 import subprocess
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -21,7 +22,7 @@ from splitrestore.rules import check
 from .common import save_part, spread, write_csv
 
 STEP_SECONDS = 0.15  # invented duration of every write of a worker, stands for a slow payment company
-ORDERS = 160
+SCALING_ORDERS, FAILOVER_ORDERS = 80, 160
 REPEATS = 5
 
 
@@ -76,13 +77,13 @@ def deploy(dep):
     kubectl("rollout", "status", "deployment/worker", "--timeout=180s")
 
 
-def backlog(dep, options=()):
+def backlog(dep, orders, options=()):
     """A queue full of paid orders, like after a restore. Returns their numbers."""
     scale("worker", 0)
     dep.reset()
     dep.set_options(options)
     dep.backend.ledger.new_account()
-    ids = [f"O-{i:03d}" for i in range(ORDERS)]
+    ids = [f"O-{i:03d}" for i in range(orders)]
     row = lambda o: {"order_id": o, "box_id": f"B-{o[2:]}", "customer_name": "Test Customer", "amount": 10_000}
     dep.load("files", {f"prescriptions/{o}": {"order_id": o} for o in ids})
     dep.load("orders", {**{f"order/{o}": {**row(o), "status": "PAID", "prescription_key": f"prescriptions/{o}"} for o in ids},
@@ -100,9 +101,11 @@ def completed(dep):
     return dep.backend.pg["orders"].conn.execute("select count(*) as n from orders where status = 'COMPLETED'").fetchone()["n"]
 
 
-def drain(dep):
+def drain(dep, ids):
+    """Queue all jobs and wait until every order is completed. Returns the seconds."""
     t = time.monotonic()
-    wait_for(lambda: completed(dep) == ORDERS, 240, "all orders to be completed", every=0.1)
+    fill_queue(dep, ids)
+    wait_for(lambda: completed(dep) == len(ids), 240, "all orders to be completed", every=0.1)
     return time.monotonic() - t
 
 
@@ -117,10 +120,9 @@ def scaling(dep):
     rows = []
     for repeat in range(REPEATS):
         for n in (1, 2, 4, 8):
-            ids = backlog(dep)
+            ids = backlog(dep, SCALING_ORDERS)
             scale("worker", n)
-            fill_queue(dep, ids)
-            s = drain(dep)
+            s = drain(dep, ids)
             time.sleep(1)
             rows.append({"repeat": repeat, "workers": n, "seconds": s, "broken_rules": sum(broken(dep).values())})
             print("scaling", rows[-1], flush=True)
@@ -136,9 +138,8 @@ def failover(dep):
     rows = []
     for repeat in range(REPEATS):
         for options in ((), ("idempotency",)):
-            ids = backlog(dep, options)
+            ids = backlog(dep, FAILOVER_ORDERS, options)
             scale("worker", 4)
-            fill_queue(dep, ids)
             killed, done = 0, threading.Event()
 
             def chaos():
@@ -151,7 +152,7 @@ def failover(dep):
             t = threading.Thread(target=chaos)
             t.start()
             try:
-                s = drain(dep)
+                s = drain(dep, ids)
             finally:
                 done.set()
                 t.join()
@@ -161,7 +162,7 @@ def failover(dep):
                          "double_charges": b.get("charged_once", 0), "other_broken_rules": sum(b.values()) - b.get("charged_once", 0)})
             print("failover", rows[-1], flush=True)
     write_csv("e9_failover", rows)
-    return [{"idempotency": i, "runs": REPEATS, "orders": ORDERS * REPEATS,
+    return [{"idempotency": i, "runs": REPEATS, "orders": FAILOVER_ORDERS * REPEATS,
              "completed": sum(r["completed"] for r in rows if r["idempotency"] == i),
              "killed_pods": sum(r["killed_pods"] for r in rows if r["idempotency"] == i),
              "double_charges": sum(r["double_charges"] for r in rows if r["idempotency"] == i),
@@ -176,6 +177,9 @@ def autoscaling(dep, seconds=100):
     dep.backend.ledger.new_account()
     kubectl("rollout", "restart", "deployment/api")
     kubectl("rollout", "status", "deployment/api", "--timeout=120s")
+    # The old pod must be gone, otherwise the first requests still reach it while it shuts down
+    wait_for(lambda: len(json.loads(kubectl("get", "pods", "-l", "app=api", "-o", "json"))["items"]) == 1, 60, "one API pod", every=0.5)
+    time.sleep(2)
     url, stop, lock, times, errors = "http://127.0.0.1:47300", threading.Event(), threading.Lock(), [], []
     t0 = time.monotonic()
 
@@ -188,7 +192,7 @@ def autoscaling(dep, seconds=100):
                 with lock:
                     times.append((t - t0, time.monotonic() - t))
             except Exception as e:
-                errors.append(f"{type(e).__name__}: {e}"[:120])
+                errors.append((t - t0, f"{type(e).__name__}: {e}"[:120]))
             i += 1
             if i % 20 == 0:  # new connections let the service spread the load over new pods
                 from medroute import http
@@ -208,19 +212,26 @@ def autoscaling(dep, seconds=100):
         lat = [d for s, d in times if start <= s < start + 10]
         n = [p for s, p in track if start <= s < start + 10]
         rows.append({"second": start + 10, "pods": max(n) if n else track[-1][1], "requests_per_second": len(lat) / 10,
+                     "errors": sum(start <= s < start + 10 for s, _ in errors),
                      "median_ms": 1000 * sorted(lat)[len(lat) // 2] if lat else None})
         print("autoscaling", rows[-1], flush=True)
     write_csv("e9_autoscaling", rows)
-    return {"rows": rows, "errors": len(errors), "first_errors": errors[:3], "requests": len(times), "clients": len(threads)}
+    return {"rows": rows, "errors": len(errors), "first_errors": errors[:3], "last_errors": errors[-2:], "requests": len(times), "clients": len(threads)}
 
 
 def main():
+    from .common import PARTS
+    only = sys.argv[1:]  # for example "autoscaling": repeat one part and keep the other results
     dep = PrivateDeployment()
     dep.guard()
     deploy(dep)
     print("The app runs on Kubernetes", flush=True)
-    save_part("e9", {"step_seconds": STEP_SECONDS, "orders": ORDERS, "repeats": REPEATS, "scaling": scaling(dep),
-                     "failover": failover(dep), "autoscaling": autoscaling(dep)})
+    out = json.loads((PARTS / "e9.json").read_text()) if only else {}
+    out |= {"step_seconds": STEP_SECONDS, "orders": SCALING_ORDERS, "repeats": REPEATS}
+    for name, part in (("scaling", scaling), ("failover", failover), ("autoscaling", autoscaling)):
+        if not only or name in only:
+            out[name] = part(dep)
+    save_part("e9", out)
 
 
 if __name__ == "__main__":

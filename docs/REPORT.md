@@ -10,7 +10,8 @@ would restore, lets the app finish its remaining work, and checks nine correctne
 engine confirms results with real backups, wipes and restores on two deployments: AWS-style services on a local emulator, and self-hosted open-source services.
 Damage from timing gaps grew from zero without a gap to a median score of 31.7 with a five-minute gap. A search guided by a small machine-learning model
 reached 95 percent of the worst case with a median of 22 tests, against 48 for guided local search. A recommended schedule with a repair step cut the damage from broken rules by
-half on 30 unseen runs. Backing up all stores at the same instant removed contradictions between stores but did not reduce the damage from broken rules overall.
+half on 30 unseen runs. Backing up all stores at the same instant removed contradictions between stores but did not reduce the damage from broken rules overall. An outbox or a queue backup without an
+idempotency key made customers pay twice. Slow backups were harmless as long as each store gave a consistent snapshot, while naive page-by-page exports caused contradictions in every run.
 
 ## 1. Problem
 
@@ -74,6 +75,7 @@ customers, sensors --> app API --> orders, files, sensors, queue --> order worke
 | Prescriptions, invoices | S3 | SeaweedFS |
 | Queue | SQS | RabbitMQ |
 | App | Lambda (ARM64 containers) | API container and two worker containers |
+| Connections | HTTP inside the local network | TLS only, with an own certificate authority |
 | Payment ledger | Separate service with its own volume | The same |
 
 Both versions run the same business logic from [handlers.py](../medroute/handlers.py). The simulator and the fast engine run it too, so an engine
@@ -85,6 +87,9 @@ disagreement cannot come from two different versions of the logic. All AWS servi
 ### 4.1 Event log
 Every committed write has a sequence number, virtual time, store, key, operation, value and the write that caused it. Traffic comes from a seeded generator with a
 virtual clock. The same seed always gives the same log.
+
+The app has two protections that are off by default. The **idempotency key** makes the payment company refuse a second charge for the same job. The **outbox** saves a note about each job in the same transaction as the data and keeps it until the job is
+done. When the app starts, open notes are queued again. Switching them on does not change any other write, so runs with and without them can be compared directly.
 
 ### 4.2 Backup plan
 A plan gives orders, files and sensors one backup time each. The queue is normally not backed up. A plan can include a write pause, a queue backup and a repair step.
@@ -256,11 +261,11 @@ These are means for the alphabetical order. A pause works only if it lasts until
 <!-- table:e4 -->
 | Deployment | Plans on real stores | Seeds | Identical to the fast engine | Agreement |
 |---|---|---|---|---|
-| public | 40 | 20 | 40 | 100% |
-| private | 40 | 20 | 40 | 100% |
+| public | 60 | 20 | 60 | 100% |
+| private | 60 | 20 | 60 | 100% |
 <!-- /table -->
 
-Each of the 20 seeds was run with two plans per deployment. The first plan is random. The second also uses a queue backup, a repair step or a write pause. After every
+Each of the 20 seeds was run with three plans per deployment. The first plan is random. The second also uses a queue backup, a repair step or a write pause. The third runs the app with idempotency key and outbox. After every
 restore, all records in all stores were compared, not only the scores. **No disagreement was found.** Earlier runs during development also agreed. The problems found on the way concerned speed, start-up order and clocks, not different results. They are listed in [DECISIONS.md](../DECISIONS.md).
 
 This agreement has a limit. In this experiment the stores are loaded exactly to the chosen point and then backed up, so the backup really is an instant copy. Live mode drops this assumption.
@@ -272,15 +277,15 @@ This agreement has a limit. In this experiment the stores are loaded exactly to 
 <!-- table:e5 -->
 | Step (real seconds) | public | private |
 |---|---|---|
-| Whole recovery | 2.92 (2.38 to 4.03) | 1.98 (1.80 to 2.45) |
-| Restore all stores | 0.08 (0.06 to 0.10) | 0.16 (0.13 to 0.19) |
-| Repair step (only plans with repair) | 1.93 (1.08 to 3.29) | 0.70 (0.57 to 1.16) |
-| Restart the app | 1.98 (1.85 to 2.47) | 1.33 (1.24 to 1.48) |
-| Finish remaining work | 0.23 (0.22 to 0.24) | 0.34 (0.31 to 0.36) |
+| Whole recovery | 1.99 (1.76 to 2.94) | 2.00 (1.97 to 2.06) |
+| Restore all stores | 0.05 (0.05 to 0.06) | 0.08 (0.07 to 0.09) |
+| Repair step (only plans with repair) | 0.26 (0.26 to 0.27) | 0.13 (0.11 to 0.14) |
+| Restart the app | 1.50 (1.47 to 1.58) | 1.62 (1.60 to 1.65) |
+| Finish remaining work | 0.21 (0.21 to 0.22) | 0.28 (0.28 to 0.29) |
 <!-- /table -->
 
 Both versions gave exactly the same damage for the same plan, because they share the business logic and the engine controls the backup points. The recovery times are close, and restarting the app takes most of the time in both.
-Restoring takes well under a second because the stores are tiny. In a real cloud with large stores, restoring would dominate. Each deployment was measured while the other one was stopped.
+Backups of files, queue and PostgreSQL are encrypted (AES-256-GCM) before they are stored, which is included in these times. A changed backup is refused at restore. Restoring takes well under a second because the stores are tiny. In a real cloud with large stores, restoring would dominate. Each deployment was measured while the other one was stopped.
 
 **These times were measured on one laptop with an emulator. They do not represent the performance of real AWS.**
 
@@ -293,11 +298,30 @@ Restoring takes well under a second because the stores are tiny. In a real cloud
 | private | 20 | 6 | 0 | 2.0 (0.0 to 4.2) | 4.0 (2.0 to 7.0) | 13 | 502 (448 to 580) | 0.29 (0.17 to 0.52) | 17.0 (7.8 to 29.8) |
 <!-- /table -->
 
-With heavy traffic (about 2,500 writes, 40 times faster than real time), customers kept writing during the backups. The fast engine was asked twice: once as if every backup had happened at its start, and once at its end.
-The prediction for the start was the better one. In some runs it found exactly the same problems as the real restore. In the others a few records differed, and the total score differed by a few points out of about 1,000 (see the table).
-The reason is that the file list is read at the start, so later files are missed, while a file or row that is copied late can already contain a newer write.
+Customers kept writing during the backups, 40 times faster than real time. The fast engine was asked twice: once as if every backup had happened at its start, and once at its end. The prediction for the start was the better one. In some runs it found exactly the same problems as the real restore.
+In the others a few records differed, and the total score differed by a few points out of about 500 to 600 (see the table). These numbers depend on the machine and change a little from run to run.
 
-The instant-backup assumption is therefore good, but not exact, for these small stores. With large stores, where a copy takes minutes, the difference would grow. These numbers depend on the machine and change a little from run to run.
+### E8. Does a slow backup cause more damage?
+
+An earlier version of this report said that the difference would grow with large stores, where a copy takes minutes. **That was a guess, and the experiment shows it was wrong.** Here all three backups start at the same moment under live traffic and are slowed down on purpose. A *snapshot* uses the
+store's own consistent backup. A *naive export* reads the rows page by page, as many home-made scripts do.
+
+<!-- table:e8 -->
+| Deployment | Backup | Runs | Longest backup (s) | Writes meanwhile | Torn problems | Broken rules | Broken rules predicted |
+|---|---|---|---|---|---|---|---|
+| public | snapshot, 1 s | 8 | 1.1 (1.0 to 2.3) | 76 (64 to 106) | 0.0 (0.0 to 0.0) | 47.5 (46.0 to 50.0) | 47.5 (46.0 to 50.2) |
+| public | snapshot, 6 s | 8 | 6.1 (6.0 to 6.2) | 362 (326 to 386) | 0.0 (0.0 to 0.0) | 47.5 (46.0 to 49.0) | 48.0 (46.0 to 49.0) |
+| public | naive export, 6 s | 8 | 6.1 (6.0 to 6.2) | 351 (290 to 390) | 14.0 (12.2 to 15.5) | 52.0 (51.8 to 57.5) | 48.0 (47.8 to 50.2) |
+| private | snapshot, 1 s | 8 | 1.9 (1.1 to 2.4) | 132 (83 to 159) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.2) | 45.5 (42.2 to 48.2) |
+| private | snapshot, 6 s | 8 | 6.1 (6.0 to 6.1) | 404 (362 to 438) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.0) | 45.5 (42.2 to 48.2) |
+| private | naive export, 6 s | 8 | 6.2 (6.1 to 6.2) | 407 (370 to 454) | 34.5 (30.5 to 39.0) | 62.0 (55.0 to 64.2) | 45.5 (42.2 to 48.2) |
+<!-- /table -->
+
+- **A slow snapshot is harmless.** It caused no torn problem in any of the 32 runs, although customers made hundreds of writes meanwhile. Its content is fixed at the start, however long the copy takes.
+- **A naive export of the same length caused torn problems in all 16 runs.** Early pages are older than late pages, so the export contradicts the files and even itself.
+- PostgreSQL suffers more than DynamoDB here. The export reads the tables one after the other, so the late tables are much newer than the early ones.
+
+What matters is therefore not how long a backup takes but whether it shows one moment. A store without consistent snapshots should be paused or read from a frozen copy.
 
 ### E6. Do the conclusions hold in other settings?
 
@@ -316,16 +340,94 @@ The instant-backup assumption is therefore good, but not exact, for these small 
 
 The three conclusions hold in all six settings, but their size changes. With equal weights the recommended plan reduces the mean by 39 percent, and with weights that put money first by 94 percent. Guided search is not better in every single run: with high traffic, random search won in 5 of 20 runs.
 
+### E7. Do the standard fixes help?
+
+![Standard fixes](../results/charts/e7_fixes.png)
+
+30 runs that were not used anywhere else, four disasters per run, two backup orders. The numbers are means.
+
+<!-- table:e7 -->
+| Backup order | Protection | Broken-rule score (mean) | Torn | External | Unfinished | Double charges | Stuck orders | Rebuilt orders without a name |
+|---|---|---|---|---|---|---|---|---|
+| files first | No protection | 79.3 | 17.5 | 59.4 | 2.5 | 0.00 | 0.56 | 0.00 |
+| files first | Idempotency key | 79.3 | 17.5 | 59.4 | 2.5 | 0.00 | 0.56 | 0.00 |
+| files first | Outbox | 79.6 | 17.5 | 62.2 | 0.0 | 0.56 | 0.00 | 0.00 |
+| files first | Queue backup | 80.4 | 17.5 | 62.1 | 0.8 | 0.55 | 0.01 | 0.00 |
+| files first | Outbox and idempotency key | 76.9 | 17.5 | 59.4 | 0.0 | 0.00 | 0.00 | 0.00 |
+| files first | Repair step, ledger stores little | 54.9 | 13.3 | 0.0 | 0.0 | 0.00 | 0.00 | 11.88 |
+| files first | Repair step | 54.9 | 13.3 | 0.0 | 0.0 | 0.00 | 0.00 | 0.00 |
+| files first | All three | 54.9 | 13.3 | 0.0 | 0.0 | 0.00 | 0.00 | 0.00 |
+| recommended order | No protection | 88.6 | 9.8 | 76.5 | 2.3 | 0.00 | 0.51 | 0.00 |
+| recommended order | Idempotency key | 88.6 | 9.8 | 76.5 | 2.3 | 0.00 | 0.51 | 0.00 |
+| recommended order | Outbox | 86.2 | 9.7 | 76.5 | 0.0 | 0.00 | 0.00 | 0.00 |
+| recommended order | Queue backup | 86.9 | 9.5 | 76.5 | 0.9 | 0.00 | 0.04 | 0.00 |
+| recommended order | Outbox and idempotency key | 86.2 | 9.7 | 76.5 | 0.0 | 0.00 | 0.00 | 0.00 |
+| recommended order | Repair step, ledger stores little | 41.6 | 0.0 | 0.0 | 0.0 | 0.00 | 0.00 | 15.29 |
+| recommended order | Repair step | 41.6 | 0.0 | 0.0 | 0.0 | 0.00 | 0.00 | 0.00 |
+| recommended order | All three | 41.6 | 0.0 | 0.0 | 0.0 | 0.00 | 0.00 | 0.00 |
+<!-- /table -->
+
+- **An outbox alone makes the app charge twice.** It brings back forgotten work, and the worker cannot see that the money was already taken. With files backed up first this happens about once in two disasters. Backing up the queue has the same effect. With the idempotency key it never happened.
+- **Both fixes together remove unfinished work and double charges, but little else.** The score falls from 79.3 to 76.9. Most damage is payments without an order, and no app can remember an order that is in no backup.
+- **The repair step helps most, because it asks somebody who remembers.** The score falls to 54.9, and to 41.6 with the recommended order.
+- **The rules overlook a cost.** If the payment company stores only order number and amount, the score after repair is the same, but about 12 to 15 rebuilt orders per disaster do not say who ordered. This is a warning about rules in general: they find only what they describe.
+
+### E9. Scaling and failover on Kubernetes
+
+![Kubernetes](../results/charts/e9_kubernetes.png)
+
+The private app ran on a real one-node Kubernetes cluster (k3s in Docker). The stores stayed where they were. Every write of a worker was slowed down by 0.15 s to stand for a slow payment company. This value is invented.
+
+<!-- table:e9_scaling -->
+| Worker pods | Seconds | Speed-up | Broken rules |
+|---|---|---|---|
+| 1 | 37.7 (37.5 to 37.9) | 1.0x | 0 |
+| 2 | 18.9 (18.9 to 18.9) | 2.0x | 0 |
+| 4 | 9.5 (9.5 to 9.5) | 4.0x | 0 |
+| 8 | 4.7 (4.6 to 4.7) | 8.1x | 0 |
+<!-- /table -->
+
+Eight workers finish the waiting orders eight times faster than one. This is so regular because the invented delay dominates. It shows that the queue shares out the work well. It does not show how many workers the stores could serve. No rule was broken in any run.
+
+<!-- table:e9_failover -->
+| Idempotency key | Runs | Pods killed | Orders finished | Double charges | Other broken rules | Seconds |
+|---|---|---|---|---|---|---|
+| off | 5 | 35 | 800 of 800 | 23 | 0 | 17.2 (17.1 to 17.2) |
+| on | 5 | 35 | 800 of 800 | 0 | 0 | 16.9 (16.3 to 17.1) |
+<!-- /table -->
+
+During the work, one of four workers was killed every two seconds. Kubernetes replaced it and RabbitMQ delivered its message again, so **no order was lost**. Without the idempotency key, 23 customers were charged twice. With the key, none were. The same weakness as after a restore therefore
+also appears after an ordinary crash.
+
+<!-- table:e9_autoscaling -->
+| Seconds of load | API pods | Requests per second | Median response (ms) |
+|---|---|---|---|
+| 10 | 1 | 349 | 86 |
+| 20 | 1 | 352 | 86 |
+| 30 | 1 | 342 | 87 |
+| 40 | 1 | 352 | 85 |
+| 50 | 4 | 648 | 16 |
+| 60 | 4 | 1128 | 4 |
+| 70 | 4 | 1014 | 4 |
+| 80 | 4 | 1069 | 6 |
+| 90 | 4 | 1224 | 5 |
+| 100 | 4 | 1082 | 6 |
+<!-- /table -->
+
+24 clients sent requests without a pause. The autoscaler went from one to four API pods after about 40 seconds. Throughput roughly tripled, and no request failed. All pods share one laptop, so more pods would not help for ever.
+
 ## 6. Limitations
 
 - **One demo app with invented traffic.** Other apps have other dependencies. The numbers do not transfer. The method may.
 - **An emulator is not AWS.** Service behaviour was tested only as far as this project uses it. Real restores take much longer.
-- **The disaster happens when the app is idle.** A crash in the middle of a request would add damage that is not studied here.
-- **The app has a weakness on purpose.** It charges without an idempotency key. Without this weakness there would be no double charges.
-- **The repair depends on the payment company.** It works because the ledger stores the order and box number of each payment. With a ledger that stores less, the result would be worse.
-- **A backup can fall between two steps of one request.** An order can be saved without its queue message. Aligned backups do not prevent this. A transactional outbox would.
+- **The disaster happens when the app is idle.** Killed workers are studied in E9, but not a disaster in the middle of a request.
+- **The app has a weakness on purpose.** By default it charges without an idempotency key. E7 and E9 show the results with the key.
+- **The repair depends on the payment company.** It works fully only because the ledger stores the customer and box of each payment. E7 shows what is missing otherwise.
+- **A backup can fall between two steps of one request.** An order can be saved without its queue message. Aligned backups do not prevent this. The outbox does.
 - **The rules find only what they describe.** Zero problems means that no rule is broken. It does not prove that the data is right.
 - **Live event order.** A write is recorded just after it is committed, so two writes within a few milliseconds may be recorded in the wrong order.
+- **One cluster node, tiny stores.** The stores themselves have no replicas. A lost disk is therefore always a disaster here.
+- **Slow backups were made slow on purpose.** The stores hold hundreds of records, not millions.
 - **Severities are a judgement.** E6 tests other weights, but not every possible choice.
 - **Timings were taken on a busy laptop.** Other programs used most of the memory. The load is recorded with each run in `results/raw`.
 
@@ -339,8 +441,8 @@ The three conclusions hold in all six settings, but their size changes. With equ
 ## 8. Conclusion
 
 A restored app can be fully available and still wrong. In this app, damage from timing gaps grows with the gap and depends strongly on the backup order. Taking all backups at the same instant removes contradictions between
-stores, but not the disagreement with the outside world. The largest improvement came from a repair step that uses an independent witness, the payment ledger. The recommended plan halves the damage from broken rules on unseen runs. It is safer, but it is not safe in all cases.
+stores, but not the disagreement with the outside world. The largest improvement came from a repair step that uses an independent witness, the payment ledger. The textbook fixes prevent double charges and stuck orders, but only together, and they cannot bring back lost orders. A backup may be slow, but it must show one moment. The recommended plan halves the damage from broken rules on unseen runs. It is safer, but it is not safe in all cases.
 
 ## Reproduce
 
-`make experiments` runs everything and rewrites the charts and the tables in this report. E1, E2, E3 and E6 give the same numbers every time, except for the seconds. E4, E5 and live mode depend on the machine.
+`make experiments` runs everything and rewrites the charts and the tables in this report. E1, E2, E3, E6 and E7 give the same numbers every time, except for the seconds. E4, E5, E8, E9 and live mode depend on the machine.

@@ -52,11 +52,13 @@
 ## 9. Two deployments, honest limits
 - Public style: Lambda, DynamoDB, S3, SQS on a local emulator
 - Private style: PostgreSQL, SeaweedFS, RabbitMQ, containers
-- Fast and real engine agree on all 80 plans, record for record
+- Fast and real engine agree on all 120 plans, record for record
+- On Kubernetes: 35 workers killed, no order lost, 23 double charges without an idempotency key and 0 with it
 - Local seconds are not AWS seconds. One app, simulated traffic, simulated customers
 
 ## 10. What to remember
 - "Restored" is not the same as "correct"
+- An outbox needs an idempotency key. A backup may be slow, but it must show one moment
 - Test the data, not only the service
 - Keep an independent witness, and repair after the restore
 - Safer is not safe

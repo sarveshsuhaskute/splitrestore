@@ -21,6 +21,12 @@
 | 4:00 | Safer plan | Point at the blue bar | "Our plan was tested on 30 runs it had never seen. It halves the damage from broken rules. It is safer, not safe." |
 | 4:40 | Incident report | Press **Save as Markdown** | "This is what the manager gets: timeline, impact, cause, pass or fail, and what to do." |
 
+## Two extras, if you have time
+
+- **Timeline** (traffic normal, seed 7): drag **Orders** to about 10:23:00 and press **Align all backups**. One order is stuck: Unfinished shows 1. Tick **Outbox**: Unfinished becomes 0, but External rises by one, because this customer is now
+  charged twice. Tick **Idempotency key** as well, and the double charge is gone. This works for any aligned time from 10:22:30 to 10:23:51.
+- **Fixes and scaling:** show the table with 23 and 0 double charges after killed workers.
+
 ## If something fails
 
 | Problem | Do this |

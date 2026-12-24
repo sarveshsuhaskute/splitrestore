@@ -47,8 +47,8 @@ def test_quoted_numbers_match_the_results(doc, text):
 
 def test_all_engine_runs_agree_as_reported():
     e4 = R["e4"]
-    assert sum(d["agree"] for d in e4.values()) == sum(d["runs"] for d in e4.values()) == 80
-    assert "all 80 plans" in SLIDES and "No disagreement was found" in REPORT
+    assert sum(d["agree"] for d in e4.values()) == sum(d["runs"] for d in e4.values()) == 120
+    assert "all 120 plans" in SLIDES and "All 120 plans agreed" in VIVA and "No disagreement was found" in REPORT
 
 
 @pytest.mark.parametrize("doc", sorted(p.relative_to(ROOT).as_posix() for p in [ROOT / "README.md", *(ROOT / "docs").glob("*.md"), *(ROOT / "extras").rglob("*.md")]))
@@ -72,3 +72,20 @@ def test_code_guide_names_only_things_that_exist():
             continue
         last = name.split(".")[-1]
         assert re.search(rf"\b(def|class) {last}\b|[\"']{last}[\"']", code), name
+
+
+def test_new_experiments_match_what_the_documents_say():
+    e7 = {(r["schedule"], r["fix"]): r for r in R["e7"]["rows"]}
+    first = lambda fix: e7["files first", fix]["broken"]["mean"] + 1e-9  # rounds like the tables
+    text = f"from {first('No protection'):.1f} to {first('Outbox and idempotency key'):.1f}"
+    assert text in REPORT and text in VIVA
+    assert f"falls to {first('Repair step'):.1f}, and to {e7['recommended order', 'Repair step']['broken']['mean']:.1f}" in REPORT
+    assert all(r["double_charges"]["max"] == 0 for (_, f), r in e7.items() if f in ("Outbox and idempotency key", "All three"))
+    assert e7["files first", "Outbox"]["double_charges"]["mean"] > 0.4
+    for d in R["e8"].values():
+        for r in d["rows"]:
+            assert (r["torn"]["min"] > 0) if r["backup"].startswith("naive") else (r["torn"]["max"] == 0)
+    off, on = R["e9"]["failover"]
+    # The exact numbers of killed pods and double charges change with every run of `make k8s`
+    assert off["double_charges"] > 0 == on["double_charges"] and off["completed"] == on["completed"] == off["orders"]
+    assert R["e9"]["autoscaling"]["errors"] == 0

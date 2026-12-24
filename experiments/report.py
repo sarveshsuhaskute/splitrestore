@@ -28,6 +28,11 @@ def m(s, d=1):
     return f"{s['median']:.{d}f} ({s['q1']:.{d}f} to {s['q3']:.{d}f})"
 
 
+def half_up(v, d=1):
+    """Rounds 76.85 to 76.9, like the dashboard does."""
+    return f"{v + 1e-9:.{d}f}"
+
+
 def table(name, head, rows):
     TABLES.mkdir(parents=True, exist_ok=True)
     out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)] + ["| " + " | ".join(map(str, r)) + " |" for r in rows]
@@ -150,14 +155,14 @@ def e7(d):
         v = [r[key]["mean"] for r in rows]
         a.barh(y, v, height=.5, color=[BLUE if "Repair" in r["fix"] or r["fix"] == "All three" else "#b4bcc5" for r in rows] if key == "broken" else ORANGE)
         for i, x in enumerate(v):
-            a.text(x, i, f" {x:.{digits}f}", va="center", fontsize=9)
+            a.text(x, i, f" {half_up(x, digits)}", va="center", fontsize=9)
         a.set(title=title)
         a.grid(axis="y", visible=False)
         a.margins(x=.14)
     ax[0].set_yticks(y, [r["fix"] for r in rows])
     save(fig, "e7_fixes")
     table("e7", ["Backup order", "Protection", "Broken-rule score (mean)", "Torn", "External", "Unfinished", "Double charges", "Stuck orders", "Rebuilt orders without a name"],
-          [[r["schedule"], r["fix"], *(f"{r[k]['mean']:.1f}" for k in ("broken", "torn", "external", "unfinished")),
+          [[r["schedule"], r["fix"], *(half_up(r[k]["mean"]) for k in ("broken", "torn", "external", "unfinished")),
             *(f"{r[k]['mean']:.2f}" for k in ("double_charges", "stuck_orders", "nameless_orders"))] for r in d["rows"]])
 
 

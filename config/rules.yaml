@@ -15,6 +15,7 @@
 #
 # A "torn" problem is reported as "unfinished" when the missing write had not happened yet at the time of
 # BOTH backups. Then no timing gap caused it: the queue message that would have finished it was lost.
+# If the missing record is a customer upload, which no queue message can recreate, it is reported as "lost".
 
 rules:
   - id: order_has_prescription

@@ -1,0 +1,25 @@
+deployment,seed,backup,request_errors,recording_differences,torn,broken,broken_predicted,record_differences,seconds,writes_meanwhile
+public,5500,"snapshot, 1 s",0,0,0,43,43,0,1.035,62
+public,5500,"snapshot, 6 s",0,0,0,43,43,0,6.0209,357
+public,5500,"naive export, 6 s",0,0,13,51,48,72,6.1131,367
+public,5501,"snapshot, 1 s",0,0,0,49,49,2,2.1535,103
+public,5501,"snapshot, 6 s",0,0,0,49,49,1,6.0797,386
+public,5501,"naive export, 6 s",0,0,10,52,49,81,6.2178,395
+public,5502,"snapshot, 1 s",0,0,0,36,36,0,2.759,115
+public,5502,"snapshot, 6 s",0,0,0,36,38,2,6.1817,298
+public,5502,"naive export, 6 s",0,0,17,43,35,77,6.0643,296
+public,5503,"snapshot, 1 s",0,0,0,47,47,1,1.1411,73
+public,5503,"snapshot, 6 s",0,0,0,47,48,3,6.1862,255
+public,5503,"naive export, 6 s",0,0,6,52,54,34,6.191,237
+public,5504,"snapshot, 1 s",0,0,0,62,62,3,2.8159,165
+public,5504,"snapshot, 6 s",0,0,0,59,59,0,6.3021,368
+public,5504,"naive export, 6 s",0,0,15,68,64,26,6.1915,273
+public,5505,"snapshot, 1 s",0,0,0,53,54,5,1.0915,63
+public,5505,"snapshot, 6 s",0,0,0,48,48,0,6.0215,335
+public,5505,"naive export, 6 s",0,0,15,59,48,52,6.0194,335
+public,5506,"snapshot, 1 s",0,0,0,47,47,0,1.0206,65
+public,5506,"snapshot, 6 s",0,0,0,47,47,0,6.0244,388
+public,5506,"naive export, 6 s",0,0,13,52,47,98,6.0347,389
+public,5507,"snapshot, 1 s",0,0,0,48,48,0,1.0287,80
+public,5507,"snapshot, 6 s",0,0,0,49,49,0,6.0217,437
+public,5507,"naive export, 6 s",0,0,18,57,48,132,6.0357,439

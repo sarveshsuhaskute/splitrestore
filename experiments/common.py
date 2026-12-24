@@ -13,7 +13,7 @@ WORKERS = int(os.environ.get("SR_WORKERS", max(1, min(6, (os.cpu_count() or 2) /
 
 # Every group of seeds is separate, so nothing is tuned on the runs that judge it.
 SEEDS = {"e1": range(0, 24), "e2": range(500, 520), "tune": range(1000, 1020), "unseen": range(2000, 2030),
-         "e4": range(3000, 3020), "live": range(3500, 3506), "e6": range(4000, 4020)}
+         "e4": range(3000, 3020), "live": range(3500, 3520), "e7": range(5000, 5030), "e8": range(5500, 5508), "e9": range(5600, 5605), "e6": range(4000, 4020)}
 
 
 def pmap(fn, items):

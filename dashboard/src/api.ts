@@ -20,7 +20,8 @@ export interface Outcome {
 }
 export interface Spread { median: number; q1: number; q3: number; mean: number; min: number; max: number; n: number }
 export interface Health { ok: boolean; detail: string; technology: string }
-export type Run = { seed: number; profile: string }
+export type Protection = 'idempotency' | 'outbox'
+export type Run = { seed: number; profile: string; protections?: Protection[] }
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   let r: Response

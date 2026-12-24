@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { clock, num, type ByCategory, type Category, type Outcome, type Problem, type Run, type Sla } from './api'
+import { clock, num, type ByCategory, type Category, type Outcome, type Problem, type Protection, type Run, type Sla } from './api'
 
 export const CATEGORIES: Category[] = ['torn', 'external', 'unfinished', 'lost']
 export const MEANING: Record<Category, string> = {
@@ -45,6 +45,12 @@ export function RunPicker({ run, onChange, profiles = ['small', 'low', 'normal',
       </label>
     </>
   )
+}
+
+export function Protections({ value, onChange, disabled }: { value: Protection[]; onChange: (v: Protection[]) => void; disabled?: boolean }) {
+  const names: [Protection, string][] = [['idempotency', 'Idempotency key'], ['outbox', 'Outbox']]
+  return <>{names.map(([p, name]) => <label key={p}><input type="checkbox" checked={value.includes(p)} disabled={disabled}
+    onChange={(e) => onChange(e.target.checked ? [...value, p].sort() : value.filter((x) => x !== p))} />{name}</label>)}</>
 }
 
 /** Stacked bar of damage scores with a legend that also carries score and raw count. */

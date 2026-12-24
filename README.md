@@ -35,12 +35,13 @@ The dashboard opens at <http://localhost:8090>. Go to **Disaster demo** and pres
 | `make demo-cli DEP=public` | The whole disaster in the terminal (`DEP=private` is the default) |
 | `make test` | All tests, including both deployments end to end |
 | `make test-unit` | Only the tests that need no containers |
-| `make experiments` | Runs E1 to E6 and draws every chart and table |
-| `make experiments-fast` | Only E1, E2, E3 and E6, without containers |
+| `make experiments` | Runs E1 to E9 and draws every chart and table (about 45 minutes) |
+| `make experiments-fast` | Only E1, E2, E3, E6 and E7, without containers (about 2 minutes) |
+| `make k8s` | Only E9: scaling, failover and autoscaling on a small Kubernetes cluster in Docker |
 | `make cloudsim`, `make vm-snapshot` | Extras |
 | `make clean` | Removes containers, volumes, images and build files. Results and documents stay |
 
-Do not use the disaster demo while `make test` or `make experiments` is running. They share the same stores.
+Do not use the disaster demo while `make test`, `make experiments` or `make k8s` is running. They share the same stores.
 
 ## How it is built
 
@@ -50,6 +51,8 @@ Do not use the disaster demo while `make test` or `make experiments` is running.
 | Files | S3 | SeaweedFS |
 | Queue | SQS | RabbitMQ |
 | App | Lambda | API container and two workers |
+| Protections (off by default) | Idempotency key, transactional outbox | The same |
+| Connections | Local HTTP to the emulator | TLS only, own certificate authority |
 | Created with | OpenTofu on the [Floci](https://github.com/floci-io/floci) emulator | Docker Compose |
 
 | Folder | Content |
@@ -57,21 +60,23 @@ Do not use the disaster demo while `make test` or `make experiments` is running.
 | `medroute/` | The demo app. One copy of the business logic for both deployments |
 | `splitrestore/` | Event log, fast and real engine, rules, search, risk model, schedule, reports, API |
 | `config/` | [rules.yaml](config/rules.yaml): correctness rules and severities. [settings.yaml](config/settings.yaml): SLA targets, traffic, search |
-| `infra/public/` | OpenTofu files |
-| `dashboard/` | React dashboard with seven pages |
+| `infra/` | OpenTofu files for the public version, Kubernetes manifests for E9 |
+| `dashboard/` | React dashboard with eight pages |
 | `experiments/`, `results/` | Scripts, raw CSV files, charts and tables |
 | `extras/` | CloudSim Plus simulation, Linux VM snapshot test |
 
 ## Documents
 
-[Report](docs/REPORT.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Viva questions](docs/VIVA.md) · [Slides](docs/SLIDES.md) · [Syllabus map](docs/SYLLABUS_MAP.md) ·
+[Report](docs/REPORT.md) · [Guide through the code](docs/CODE_GUIDE.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Viva questions](docs/VIVA.md) · [Slides](docs/SLIDES.md) · [Syllabus map](docs/SYLLABUS_MAP.md) ·
 [OpenStack map](docs/OPENSTACK_MAP.md) · [AWS guide](docs/AWS_DEPLOYMENT_GUIDE.md) · [Decisions](DECISIONS.md) · [Progress](PROGRESS.md)
 
 ## Safety
 
 - Every wipe first checks that the target is on this computer, that the server really is this project's own server, and that the resource name belongs to
   this project. Tests prove that a real AWS address and a foreign local PostgreSQL are refused.
-- All ports are bound to 127.0.0.1. Passwords are random and stay in `.env`, which git ignores.
+- All ports are bound to 127.0.0.1. Passwords and the backup key are random and stay in `.env`, which git ignores.
+- Backups of files, queue and PostgreSQL are encrypted, and a changed backup is refused. If you delete `.env`, old backups cannot be read any more.
+- `make k8s` starts one privileged container for the cluster and removes it afterwards.
 - The emulator container gets access to the Docker socket because it starts one container per Lambda environment. This gives it control over
   Docker on your computer. Stop it with `make clean` when you do not need it.
 

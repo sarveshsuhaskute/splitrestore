@@ -9,7 +9,8 @@ from splitrestore.traffic import simulate
 
 def test_training_and_test_seeds_never_overlap():
     assert not set(model.TRAIN_SEEDS) & set(model.TEST_SEEDS)
-    assert max(range(0, 5000)) < min(model.TRAIN_SEEDS)  # experiment seeds are below 5000
+    from experiments.common import SEEDS
+    assert max(max(s) for s in SEEDS.values()) < min(model.TRAIN_SEEDS)
 
 
 def test_features_do_not_use_the_answer(monkeypatch):

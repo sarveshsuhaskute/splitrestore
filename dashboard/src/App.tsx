@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Plan, Run } from './api'
 import { Comparison } from './pages/Comparison'
 import { Demo } from './pages/Demo'
+import { Fixes } from './pages/Fixes'
 import { Incident } from './pages/Incident'
 import { Overview } from './pages/Overview'
 import { SaferPlan } from './pages/SaferPlan'
@@ -12,7 +13,7 @@ export interface Shared { run: Run; setRun: (r: Run) => void; plan: Plan | null;
 
 const PAGES = {
   overview: ['Overview', Overview], demo: ['Disaster demo', Demo], timeline: ['Timeline', Timeline], worst: ['Worst case', WorstCase],
-  safer: ['Safer plan', SaferPlan], compare: ['Public vs private', Comparison], incident: ['Incident report', Incident],
+  safer: ['Safer plan', SaferPlan], fixes: ['Fixes and scaling', Fixes], compare: ['Public vs private', Comparison], incident: ['Incident report', Incident],
 } as const
 type Page = keyof typeof PAGES
 const current = (): Page => { const h = location.hash.slice(2); return h in PAGES ? h as Page : 'overview' }

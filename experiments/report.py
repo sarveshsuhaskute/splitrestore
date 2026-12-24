@@ -142,6 +142,48 @@ def e6(d):
             f"{r['guided_better']} / {r['guided_equal']} / {r['guided_worse']}"] for r in d])
 
 
+def e7(d):
+    rows = [r for r in d["rows"] if r["schedule"] == "files first"][::-1]
+    fig, ax = plt.subplots(1, 2, figsize=(11.5, 4), sharey=True, width_ratios=(3, 2))
+    y = range(len(rows))
+    for a, key, title, digits in ((ax[0], "broken", "Damage from broken rules (mean score)", 1), (ax[1], "double_charges", "Double charges per disaster (mean)", 2)):
+        v = [r[key]["mean"] for r in rows]
+        a.barh(y, v, height=.5, color=[BLUE if "Repair" in r["fix"] or r["fix"] == "All three" else "#b4bcc5" for r in rows] if key == "broken" else ORANGE)
+        for i, x in enumerate(v):
+            a.text(x, i, f" {x:.{digits}f}", va="center", fontsize=9)
+        a.set(title=title)
+        a.grid(axis="y", visible=False)
+        a.margins(x=.14)
+    ax[0].set_yticks(y, [r["fix"] for r in rows])
+    save(fig, "e7_fixes")
+    table("e7", ["Backup order", "Protection", "Broken-rule score (mean)", "Torn", "External", "Unfinished", "Double charges", "Stuck orders", "Rebuilt orders without a name"],
+          [[r["schedule"], r["fix"], *(f"{r[k]['mean']:.1f}" for k in ("broken", "torn", "external", "unfinished")),
+            *(f"{r[k]['mean']:.2f}" for k in ("double_charges", "stuck_orders", "nameless_orders"))] for r in d["rows"]])
+
+
+def e8(d):
+    table("e8", ["Deployment", "Backup", "Runs", "Longest backup (s)", "Writes meanwhile", "Torn problems", "Broken rules", "Broken rules predicted"],
+          [[n, r["backup"], x["seeds"], m(r["seconds"]), m(r["writes_meanwhile"], 0), m(r["torn"]), m(r["broken"]), m(r["broken_predicted"])]
+           for n, x in d.items() for r in x["rows"]])
+
+
+def e9(d):
+    fig, ax = plt.subplots(1, 2, figsize=(11, 3.8))
+    x = [r["workers"] for r in d["scaling"]]
+    ax[0].plot(x, [r["seconds"]["median"] for r in d["scaling"]], color=BLUE, marker="o")
+    ax[0].fill_between(x, [r["seconds"]["q1"] for r in d["scaling"]], [r["seconds"]["q3"] for r in d["scaling"]], color=BLUE, alpha=.12, lw=0)
+    ax[0].set(title=f"Time to finish {d['orders']} waiting orders", xlabel="Worker pods", ylabel="Seconds (median)", ylim=0, xticks=x)
+    a = d["autoscaling"]["rows"]
+    ax[1].step([r["second"] for r in a], [r["pods"] for r in a], color=BLUE, where="post")
+    ax[1].set(title="API pods under constant load", xlabel="Seconds of load", ylabel="Pods", ylim=0)
+    save(fig, "e9_kubernetes")
+    table("e9_scaling", ["Worker pods", "Seconds", "Speed-up", "Broken rules"], [[r["workers"], m(r["seconds"]), f"{r['speedup']:.1f}x", r["broken_rules"]] for r in d["scaling"]])
+    table("e9_failover", ["Idempotency key", "Runs", "Pods killed", "Orders finished", "Double charges", "Other broken rules", "Seconds"],
+          [["on" if r["idempotency"] else "off", r["runs"], r["killed_pods"], f"{r['completed']} of {r['orders']}", r["double_charges"], r["other_broken_rules"], m(r["seconds"])] for r in d["failover"]])
+    table("e9_autoscaling", ["Seconds of load", "API pods", "Requests per second", "Median response (ms)"],
+          [[r["second"], r["pods"], f"{r['requests_per_second']:.0f}", "" if r["median_ms"] is None else f"{r['median_ms']:.0f}"] for r in a])
+
+
 def fill_report():
     """Put the generated tables between their markers in docs/REPORT.md."""
     import re
@@ -155,7 +197,8 @@ def fill_report():
 
 def main():
     parts = {f.stem: json.loads(f.read_text()) for f in sorted(PARTS.glob("*.json"))}
-    out = {k: parts[k] for k in ("e1", "e2", "e3", "e6") if k in parts}
+    out = {k: parts[k] for k in ("e1", "e2", "e3", "e6", "e7", "e9") if k in parts}
+    out["e8"] = {n: parts[f"e8_{n}"] for n in ("public", "private") if f"e8_{n}" in parts}
     out["e4"] = {n: parts[f"e4_{n}"] for n in ("public", "private") if f"e4_{n}" in parts}
     out["live"] = {n: parts[f"live_{n}"] for n in ("public", "private") if f"live_{n}" in parts}
     for n, part in out["e4"].items():  # the repair step has a duration only in plans that use it
@@ -165,13 +208,13 @@ def main():
         out["model"] = json.loads(metrics.read_text())
         table("model", ["Measure", "Value"], [[k.replace("_", " "), f"{v:.3f}" if isinstance(v, float) else v] for k, v in out["model"].items()])
     out["machine"] = f"{platform.system()} {platform.machine()}, Python {platform.python_version()}"
-    for name, fn in (("e1", e1), ("e2", e2), ("e3", e3), ("e6", e6)):
-        if name in out:
+    for name, fn in (("e1", e1), ("e2", e2), ("e3", e3), ("e6", e6), ("e7", e7), ("e8", e8), ("e9", e9)):
+        if out.get(name):
             fn(out[name])
     e45(out["e4"], out["live"])
     (ROOT / "results" / "summary.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
     fill_report()
-    missing = [k for k in ("e1", "e2", "e3", "e6") if k not in out] + [f"e4 {n}" for n in ("public", "private") if n not in out["e4"]]
+    missing = [k for k in ("e1", "e2", "e3", "e6", "e7", "e8", "e9") if not out.get(k)] + [f"e4 {n}" for n in ("public", "private") if n not in out["e4"]]
     print("Wrote results/summary.json, charts and tables" + (f". Not run yet: {', '.join(missing)}" if missing else ""))
 
 

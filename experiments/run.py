@@ -194,13 +194,14 @@ def e3():
 
 # ---------------------------------------------------------------- E4 and E5 (need the running containers)
 def e4_plans(log, seed):
-    """Two plans per run: a random one, and one that also uses the queue backup or the repair step."""
+    """Three plans per run: a random one, one that also uses the queue backup or the repair step, and a random one for
+    the app with idempotency key and outbox."""
     rng, sp = random.Random(f"e4:{seed}"), Space(log)
     a, b = sp.plan(sp.random_vector(rng)), sp.plan(sp.random_vector(rng))
     kind = seed % 3
     b = b.with_(queue=int(rng.uniform(b.start, b.finish)) if kind != 1 else None, repair=kind != 0,
                 pause_ms=30_000 if kind == 2 else 0)
-    return [a, b]
+    return [a, b, sp.plan(sp.random_vector(rng))]
 
 
 def e4(name):
@@ -209,10 +210,10 @@ def e4(name):
     dep, rows, disagreements = deployments.get(name), [], []
     for seed in SEEDS["e4"]:
         log = simulate(seed, "low")
-        engine = RealEngine(dep, log)
-        for i, plan in enumerate(e4_plans(log, seed)):
+        engines = [RealEngine(dep, log)] * 2 + [RealEngine(dep, simulate(seed, "low", BOTH))]
+        for i, (plan, engine) in enumerate(zip(e4_plans(log, seed), engines)):
             res, fast, real = engine.compare(plan)
-            rows.append({"deployment": name, "seed": seed, "plan": i, "queue_backed_up": plan.queue is not None,
+            rows.append({"deployment": name, "seed": seed, "plan": i, "protected_app": i == 2, "queue_backed_up": plan.queue is not None,
                          "repair": plan.repair, "pause_s": plan.pause_ms / 1000, "events": len(log), "agree": res["agree"],
                          "same_findings": res["same_findings"], "record_differences": len(res["state_differences"]),
                          **{f"fast_{c}": fast.damage.counts[c] for c in CATEGORIES},
@@ -236,7 +237,7 @@ def live(name):
     from splitrestore.live import run_live
     dep, rows, stores = deployments.get(name), [], []
     for seed in SEEDS["live"]:
-        r = run_live(dep, seed, "high", speed=LIVE_SPEED, step_s=45, at=0.6)
+        r = run_live(dep, seed, "busy", speed=LIVE_SPEED, step_s=45, at=0.5)
         c = r.comparison
         row = {"deployment": name, "seed": seed, "events": c["events"], "request_errors": c["request_errors"],
                "same_as_start": c["same_findings_as_start"], "same_as_end": c["same_findings_as_end"],
@@ -262,6 +263,80 @@ def live(name):
                                "backup_seconds": {s: spread([b["backup_seconds"] for b in stores if b["store"] == s]) for s in BACKED_UP},
                                "writes_meanwhile": {s: spread([b["writes_meanwhile"] for b in stores if b["store"] == s]) for s in BACKED_UP},
                                "rows": rows})
+
+
+# ---------------------------------------------------------------- E7
+BOTH = ("idempotency", "outbox")
+FIXES = {  # name -> (options of the app, changes to the schedule, what the payment company stores)
+    "No protection": ((), {}, "full"),
+    "Idempotency key": (BOTH[:1], {}, "full"),
+    "Outbox": (BOTH[1:], {}, "full"),
+    "Queue backup": ((), {"queue": True}, "full"),
+    "Outbox and idempotency key": (BOTH, {}, "full"),
+    "Repair step, ledger stores little": ((), {"repair": True}, "minimal"),
+    "Repair step": ((), {"repair": True}, "full"),
+    "All three": (BOTH, {"repair": True}, "full"),
+}
+E7_SCHEDULES = {"files first": ("files", "sensors", "orders"), "recommended order": ("orders", "sensors", "files")}
+
+
+def e7_seed(seed):
+    from dataclasses import replace
+
+    from splitrestore.schedule import starts
+    rows = []
+    for name, (options, change, detail) in FIXES.items():
+        log = simulate(seed, "normal", options)
+        fe = FastEngine(log, ledger_detail=detail)
+        assert fe.no_disaster().count == 0
+        for label, order in E7_SCHEDULES.items():
+            s, runs = replace(Schedule(order, 60), **change), []
+            for t in starts(log, seed, 4):
+                out = fe.evaluate(s.plan(t))
+                rules = out.damage.by_rule()
+                # The rules cannot see this: a rebuilt order that does not say who ordered or which box it is in
+                nameless = sum(1 for k, v in out.state["orders"].items() if k.startswith("order/") and not v["box_id"])
+                runs.append({"broken": out.damage.broken_score, "torn": out.damage.scores["torn"],
+                             "external": out.damage.scores["external"], "unfinished": out.damage.scores["unfinished"],
+                             "double_charges": rules.get("charged_once", 0), "nameless_orders": nameless,
+                             "stuck_orders": rules.get("paid_order_is_finished", 0), "total": out.damage.total})
+            rows.append({"seed": seed, "fix": name, "schedule": label, **{k: sum(r[k] for r in runs) / len(runs) for k in runs[0]}})
+    return rows
+
+
+def e7():
+    rows = [r for p in pmap(e7_seed, SEEDS["e7"]) for r in p]
+    write_csv("e7_fixes", rows)
+    keys = [k for k in rows[0] if k not in ("seed", "fix", "schedule")]
+    save_part("e7", {"seeds": len(SEEDS["e7"]), "rows": [
+        {"fix": f, "schedule": s, **{k: spread([r[k] for r in rows if r["fix"] == f and r["schedule"] == s]) for k in keys}}
+        for s in E7_SCHEDULES for f in FIXES]})
+
+
+# ---------------------------------------------------------------- E8
+E8 = {"snapshot, 1 s": (1, "snapshot"), "snapshot, 6 s": (6, "snapshot"), "naive export, 6 s": (6, "scan")}
+
+
+def e8(name):
+    """All backups start at the same moment, so every contradiction comes from the way the backup is taken."""
+    from splitrestore import deployments
+    from splitrestore.live import run_live
+    dep, rows = deployments.get(name), []
+    for seed in SEEDS["e8"]:
+        for label, slow in E8.items():
+            r = run_live(dep, seed, "busy", speed=LIVE_SPEED, at=0.4, slow=slow)
+            c = r.comparison
+            rows.append({"deployment": name, "seed": seed, "backup": label, "request_errors": c["request_errors"],
+                         "recording_differences": len(c["recording_differences"]), "torn": c["real"]["counts"]["torn"],
+                         "broken": c["broken_rules"], "broken_predicted": c["broken_rules_predicted"],
+                         "record_differences": c["record_differences_to_start"],
+                         "seconds": max(b["seconds"] for b in c["backups"].values()),
+                         "writes_meanwhile": max(b["writes_meanwhile"] for b in c["backups"].values())})
+            print(name, "e8", seed, label, "torn", rows[-1]["torn"], f"{rows[-1]['seconds']:.1f}s", flush=True)
+            write_csv(f"e8_{name}", rows)
+    save_part(f"e8_{name}", {"seeds": len(SEEDS["e8"]), "rows": [
+        {"backup": b, **{k: spread([r[k] for r in rows if r["backup"] == b]) for k in
+                         ("torn", "broken", "broken_predicted", "record_differences", "seconds", "writes_meanwhile")}} for b in E8]})
 
 
 # ---------------------------------------------------------------- E6
@@ -314,7 +389,7 @@ def e6():
 
 
 PARTS_FN = {"e1": e1, "e2": e2, "e3": e3, "e6": e6, "e4-public": lambda: e4("public"), "e4-private": lambda: e4("private"),
-            "live-public": lambda: live("public"), "live-private": lambda: live("private")}
+            "live-public": lambda: live("public"), "live-private": lambda: live("private"), "e7": e7, "e8-public": lambda: e8("public"), "e8-private": lambda: e8("private")}
 
 if __name__ == "__main__":
     for part in sys.argv[1:]:

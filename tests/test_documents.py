@@ -61,3 +61,14 @@ def test_links_lead_somewhere(doc):
 def test_there_are_thirty_viva_questions_and_ten_slides():
     assert len(re.findall(r"^\*\*\d+\. ", VIVA, re.M)) == 30
     assert len(re.findall(r"^## \d+\. ", SLIDES, re.M)) == 10
+
+
+def test_code_guide_names_only_things_that_exist():
+    guide = (ROOT / "docs" / "CODE_GUIDE.md").read_text()
+    code = "\n".join(p.read_text() for d in ("medroute", "splitrestore") for p in (ROOT / d).rglob("*.py"))
+    skip = {"yield"}
+    for name in set(re.findall(r"`([A-Za-z_.]+)`", guide)) - skip:
+        if "/" in name or name.endswith(".py"):
+            continue
+        last = name.split(".")[-1]
+        assert re.search(rf"\b(def|class) {last}\b|[\"']{last}[\"']", code), name

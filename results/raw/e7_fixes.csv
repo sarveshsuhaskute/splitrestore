@@ -1,0 +1,481 @@
+seed,fix,schedule,broken,torn,external,unfinished,double_charges,nameless_orders,stuck_orders,total
+5000,No protection,files first,79.25,14.0,61.25,4.0,0.0,0.0,0.5,241.25
+5000,No protection,recommended order,89.0,8.75,76.25,4.0,0.0,0.0,0.5,250.0
+5000,Idempotency key,files first,79.25,14.0,61.25,4.0,0.0,0.0,0.5,241.25
+5000,Idempotency key,recommended order,89.0,8.75,76.25,4.0,0.0,0.0,0.5,250.0
+5000,Outbox,files first,77.75,14.0,63.75,0.0,0.5,0.0,0.0,239.75
+5000,Outbox,recommended order,83.75,7.5,76.25,0.0,0.0,0.0,0.0,244.75
+5000,Queue backup,files first,80.25,14.0,63.75,2.5,0.5,0.0,0.0,239.75
+5000,Queue backup,recommended order,87.0,7.5,76.25,3.25,0.0,0.0,0.25,248.0
+5000,Outbox and idempotency key,files first,75.25,14.0,61.25,0.0,0.0,0.0,0.0,237.25
+5000,Outbox and idempotency key,recommended order,83.75,7.5,76.25,0.0,0.0,0.0,0.0,244.75
+5000,"Repair step, ledger stores little",files first,54.0,9.0,0.0,0.0,0.0,12.25,0.0,167.0
+5000,"Repair step, ledger stores little",recommended order,45.0,0.0,0.0,0.0,0.0,15.25,0.0,158.0
+5000,Repair step,files first,54.0,9.0,0.0,0.0,0.0,0.0,0.0,167.0
+5000,Repair step,recommended order,45.0,0.0,0.0,0.0,0.0,0.0,0.0,158.0
+5000,All three,files first,54.0,9.0,0.0,0.0,0.0,0.0,0.0,167.0
+5000,All three,recommended order,45.0,0.0,0.0,0.0,0.0,0.0,0.0,158.0
+5001,No protection,files first,63.75,21.0,41.25,1.5,0.0,0.0,0.5,219.25
+5001,No protection,recommended order,72.0,9.75,60.0,2.25,0.0,0.0,0.75,227.5
+5001,Idempotency key,files first,63.75,21.0,41.25,1.5,0.0,0.0,0.5,219.25
+5001,Idempotency key,recommended order,72.0,9.75,60.0,2.25,0.0,0.0,0.75,227.5
+5001,Outbox,files first,64.75,21.0,43.75,0.0,0.5,0.0,0.0,220.25
+5001,Outbox,recommended order,69.75,9.75,60.0,0.0,0.0,0.0,0.0,225.25
+5001,Queue backup,files first,64.75,21.0,43.75,0.0,0.5,0.0,0.0,220.25
+5001,Queue backup,recommended order,69.75,9.75,60.0,0.0,0.0,0.0,0.0,225.25
+5001,Outbox and idempotency key,files first,62.25,21.0,41.25,0.0,0.0,0.0,0.0,217.75
+5001,Outbox and idempotency key,recommended order,69.75,9.75,60.0,0.0,0.0,0.0,0.0,225.25
+5001,"Repair step, ledger stores little",files first,42.0,15.0,0.0,0.0,0.0,8.25,0.0,164.5
+5001,"Repair step, ledger stores little",recommended order,27.0,0.0,0.0,0.0,0.0,12.0,0.0,151.5
+5001,Repair step,files first,42.0,15.0,0.0,0.0,0.0,0.0,0.0,164.5
+5001,Repair step,recommended order,27.0,0.0,0.0,0.0,0.0,0.0,0.0,151.5
+5001,All three,files first,42.0,15.0,0.0,0.0,0.0,0.0,0.0,164.5
+5001,All three,recommended order,27.0,0.0,0.0,0.0,0.0,0.0,0.0,151.5
+5002,No protection,files first,62.75,15.75,45.0,2.0,0.0,0.0,0.25,223.75
+5002,No protection,recommended order,74.25,10.25,61.25,2.75,0.0,0.0,0.5,233.25
+5002,Idempotency key,files first,62.75,15.75,45.0,2.0,0.0,0.0,0.25,223.75
+5002,Idempotency key,recommended order,74.25,10.25,61.25,2.75,0.0,0.0,0.5,233.25
+5002,Outbox,files first,62.0,15.75,46.25,0.0,0.25,0.0,0.0,223.0
+5002,Outbox,recommended order,71.5,10.25,61.25,0.0,0.0,0.0,0.0,230.5
+5002,Queue backup,files first,63.25,15.75,46.25,1.25,0.25,0.0,0.0,224.25
+5002,Queue backup,recommended order,72.75,10.25,61.25,1.25,0.0,0.0,0.0,231.75
+5002,Outbox and idempotency key,files first,60.75,15.75,45.0,0.0,0.0,0.0,0.0,221.75
+5002,Outbox and idempotency key,recommended order,71.5,10.25,61.25,0.0,0.0,0.0,0.0,230.5
+5002,"Repair step, ledger stores little",files first,42.0,11.0,0.0,0.0,0.0,9.0,0.0,167.0
+5002,"Repair step, ledger stores little",recommended order,31.0,0.0,0.0,0.0,0.0,12.25,0.0,156.0
+5002,Repair step,files first,42.0,11.0,0.0,0.0,0.0,0.0,0.0,167.0
+5002,Repair step,recommended order,31.0,0.0,0.0,0.0,0.0,0.0,0.0,156.0
+5002,All three,files first,42.0,11.0,0.0,0.0,0.0,0.0,0.0,167.0
+5002,All three,recommended order,31.0,0.0,0.0,0.0,0.0,0.0,0.0,156.0
+5003,No protection,files first,109.0,23.0,83.75,2.25,0.0,0.0,0.75,357.75
+5003,No protection,recommended order,117.75,11.75,103.75,2.25,0.0,0.0,0.75,363.0
+5003,Idempotency key,files first,109.0,23.0,83.75,2.25,0.0,0.0,0.75,357.75
+5003,Idempotency key,recommended order,117.75,11.75,103.75,2.25,0.0,0.0,0.75,363.0
+5003,Outbox,files first,110.5,23.0,87.5,0.0,0.75,0.0,0.0,359.25
+5003,Outbox,recommended order,115.5,11.75,103.75,0.0,0.0,0.0,0.0,360.75
+5003,Queue backup,files first,110.5,23.0,87.5,0.0,0.75,0.0,0.0,359.25
+5003,Queue backup,recommended order,115.5,11.75,103.75,0.0,0.0,0.0,0.0,360.75
+5003,Outbox and idempotency key,files first,106.75,23.0,83.75,0.0,0.0,0.0,0.0,355.5
+5003,Outbox and idempotency key,recommended order,115.5,11.75,103.75,0.0,0.0,0.0,0.0,360.75
+5003,"Repair step, ledger stores little",files first,78.0,20.0,0.0,0.0,0.0,16.75,0.0,259.75
+5003,"Repair step, ledger stores little",recommended order,58.0,0.0,0.0,0.0,0.0,20.75,0.0,239.75
+5003,Repair step,files first,78.0,20.0,0.0,0.0,0.0,0.0,0.0,259.75
+5003,Repair step,recommended order,58.0,0.0,0.0,0.0,0.0,0.0,0.0,239.75
+5003,All three,files first,78.0,20.0,0.0,0.0,0.0,0.0,0.0,259.75
+5003,All three,recommended order,58.0,0.0,0.0,0.0,0.0,0.0,0.0,239.75
+5004,No protection,files first,65.25,11.75,51.25,2.25,0.0,0.0,0.75,198.5
+5004,No protection,recommended order,74.25,8.5,65.0,0.75,0.0,0.0,0.25,206.0
+5004,Idempotency key,files first,65.25,11.75,51.25,2.25,0.0,0.0,0.75,198.5
+5004,Idempotency key,recommended order,74.25,8.5,65.0,0.75,0.0,0.0,0.25,206.0
+5004,Outbox,files first,66.75,11.75,55.0,0.0,0.75,0.0,0.0,200.0
+5004,Outbox,recommended order,73.5,8.5,65.0,0.0,0.0,0.0,0.0,205.25
+5004,Queue backup,files first,66.75,11.75,55.0,0.0,0.75,0.0,0.0,200.0
+5004,Queue backup,recommended order,73.5,8.5,65.0,0.0,0.0,0.0,0.0,205.25
+5004,Outbox and idempotency key,files first,63.0,11.75,51.25,0.0,0.0,0.0,0.0,196.25
+5004,Outbox and idempotency key,recommended order,73.5,8.5,65.0,0.0,0.0,0.0,0.0,205.25
+5004,"Repair step, ledger stores little",files first,46.0,11.0,0.0,0.0,0.0,10.25,0.0,138.25
+5004,"Repair step, ledger stores little",recommended order,35.0,0.0,0.0,0.0,0.0,13.0,0.0,127.25
+5004,Repair step,files first,46.0,11.0,0.0,0.0,0.0,0.0,0.0,138.25
+5004,Repair step,recommended order,35.0,0.0,0.0,0.0,0.0,0.0,0.0,127.25
+5004,All three,files first,46.0,11.0,0.0,0.0,0.0,0.0,0.0,138.25
+5004,All three,recommended order,35.0,0.0,0.0,0.0,0.0,0.0,0.0,127.25
+5005,No protection,files first,91.25,28.25,57.5,5.5,0.0,0.0,1.0,301.75
+5005,No protection,recommended order,103.0,14.75,85.0,3.25,0.0,0.0,0.25,311.0
+5005,Idempotency key,files first,91.25,28.25,57.5,5.5,0.0,0.0,1.0,301.75
+5005,Idempotency key,recommended order,103.0,14.75,85.0,3.25,0.0,0.0,0.25,311.0
+5005,Outbox,files first,90.75,28.25,62.5,0.0,1.0,0.0,0.0,301.25
+5005,Outbox,recommended order,99.75,14.75,85.0,0.0,0.0,0.0,0.0,307.75
+5005,Queue backup,files first,93.25,28.25,62.5,2.5,1.0,0.0,0.0,300.25
+5005,Queue backup,recommended order,101.0,13.5,85.0,2.5,0.0,0.0,0.0,309.0
+5005,Outbox and idempotency key,files first,85.75,28.25,57.5,0.0,0.0,0.0,0.0,296.25
+5005,Outbox and idempotency key,recommended order,99.75,14.75,85.0,0.0,0.0,0.0,0.0,307.75
+5005,"Repair step, ledger stores little",files first,60.0,25.0,0.0,0.0,0.0,11.5,0.0,224.5
+5005,"Repair step, ledger stores little",recommended order,35.0,0.0,0.0,0.0,0.0,17.0,0.0,200.5
+5005,Repair step,files first,60.0,25.0,0.0,0.0,0.0,0.0,0.0,224.5
+5005,Repair step,recommended order,35.0,0.0,0.0,0.0,0.0,0.0,0.0,200.5
+5005,All three,files first,60.0,25.0,0.0,0.0,0.0,0.0,0.0,224.5
+5005,All three,recommended order,35.0,0.0,0.0,0.0,0.0,0.0,0.0,200.5
+5006,No protection,files first,91.0,18.75,70.0,2.25,0.0,0.0,0.75,322.0
+5006,No protection,recommended order,101.5,9.0,88.75,3.75,0.0,0.0,1.25,335.0
+5006,Idempotency key,files first,91.0,18.75,70.0,2.25,0.0,0.0,0.75,322.0
+5006,Idempotency key,recommended order,101.5,9.0,88.75,3.75,0.0,0.0,1.25,335.0
+5006,Outbox,files first,92.5,18.75,73.75,0.0,0.75,0.0,0.0,323.5
+5006,Outbox,recommended order,97.75,9.0,88.75,0.0,0.0,0.0,0.0,331.25
+5006,Queue backup,files first,92.5,18.75,73.75,0.0,0.75,0.0,0.0,321.75
+5006,Queue backup,recommended order,97.75,9.0,88.75,0.0,0.0,0.0,0.0,331.25
+5006,Outbox and idempotency key,files first,88.75,18.75,70.0,0.0,0.0,0.0,0.0,319.75
+5006,Outbox and idempotency key,recommended order,97.75,9.0,88.75,0.0,0.0,0.0,0.0,331.25
+5006,"Repair step, ledger stores little",files first,62.0,16.0,0.0,0.0,0.0,14.0,0.0,237.0
+5006,"Repair step, ledger stores little",recommended order,46.0,0.0,0.0,0.0,0.0,17.75,0.0,227.0
+5006,Repair step,files first,62.0,16.0,0.0,0.0,0.0,0.0,0.0,237.0
+5006,Repair step,recommended order,46.0,0.0,0.0,0.0,0.0,0.0,0.0,227.0
+5006,All three,files first,62.0,16.0,0.0,0.0,0.0,0.0,0.0,237.0
+5006,All three,recommended order,46.0,0.0,0.0,0.0,0.0,0.0,0.0,227.0
+5007,No protection,files first,99.25,23.75,72.5,3.0,0.0,0.0,1.0,305.0
+5007,No protection,recommended order,109.75,13.5,92.5,3.75,0.0,0.0,1.25,313.0
+5007,Idempotency key,files first,99.25,23.75,72.5,3.0,0.0,0.0,1.0,305.0
+5007,Idempotency key,recommended order,109.75,13.5,92.5,3.75,0.0,0.0,1.25,313.0
+5007,Outbox,files first,101.25,23.75,77.5,0.0,1.0,0.0,0.0,307.0
+5007,Outbox,recommended order,106.0,13.5,92.5,0.0,0.0,0.0,0.0,309.25
+5007,Queue backup,files first,101.25,23.75,77.5,0.0,1.0,0.0,0.0,307.0
+5007,Queue backup,recommended order,104.75,12.25,92.5,0.0,0.0,0.0,0.0,308.0
+5007,Outbox and idempotency key,files first,96.25,23.75,72.5,0.0,0.0,0.0,0.0,302.0
+5007,Outbox and idempotency key,recommended order,106.0,13.5,92.5,0.0,0.0,0.0,0.0,309.25
+5007,"Repair step, ledger stores little",files first,69.0,19.0,0.0,0.0,0.0,14.5,0.0,216.75
+5007,"Repair step, ledger stores little",recommended order,50.0,0.0,0.0,0.0,0.0,18.5,0.0,197.75
+5007,Repair step,files first,69.0,19.0,0.0,0.0,0.0,0.0,0.0,216.75
+5007,Repair step,recommended order,50.0,0.0,0.0,0.0,0.0,0.0,0.0,197.75
+5007,All three,files first,69.0,19.0,0.0,0.0,0.0,0.0,0.0,216.75
+5007,All three,recommended order,50.0,0.0,0.0,0.0,0.0,0.0,0.0,197.75
+5008,No protection,files first,99.75,18.0,76.25,5.5,0.0,0.0,1.0,312.5
+5008,No protection,recommended order,110.25,11.5,96.25,2.5,0.0,0.0,0.0,321.5
+5008,Idempotency key,files first,99.75,18.0,76.25,5.5,0.0,0.0,1.0,312.5
+5008,Idempotency key,recommended order,110.25,11.5,96.25,2.5,0.0,0.0,0.0,321.5
+5008,Outbox,files first,99.25,18.0,81.25,0.0,1.0,0.0,0.0,312.0
+5008,Outbox,recommended order,107.75,11.5,96.25,0.0,0.0,0.0,0.0,319.0
+5008,Queue backup,files first,101.75,18.0,81.25,2.5,1.0,0.0,0.0,310.25
+5008,Queue backup,recommended order,110.25,11.5,96.25,2.5,0.0,0.0,0.0,321.5
+5008,Outbox and idempotency key,files first,94.25,18.0,76.25,0.0,0.0,0.0,0.0,307.0
+5008,Outbox and idempotency key,recommended order,107.75,11.5,96.25,0.0,0.0,0.0,0.0,319.0
+5008,"Repair step, ledger stores little",files first,70.0,16.0,0.0,0.0,0.0,15.25,0.0,221.75
+5008,"Repair step, ledger stores little",recommended order,54.0,0.0,0.0,0.0,0.0,19.25,0.0,205.75
+5008,Repair step,files first,70.0,16.0,0.0,0.0,0.0,0.0,0.0,221.75
+5008,Repair step,recommended order,54.0,0.0,0.0,0.0,0.0,0.0,0.0,205.75
+5008,All three,files first,70.0,16.0,0.0,0.0,0.0,0.0,0.0,221.75
+5008,All three,recommended order,54.0,0.0,0.0,0.0,0.0,0.0,0.0,205.75
+5009,No protection,files first,54.0,13.75,36.25,4.0,0.0,0.0,0.5,166.5
+5009,No protection,recommended order,60.5,8.5,48.75,3.25,0.0,0.0,0.25,172.0
+5009,Idempotency key,files first,54.0,13.75,36.25,4.0,0.0,0.0,0.5,166.5
+5009,Idempotency key,recommended order,60.5,8.5,48.75,3.25,0.0,0.0,0.25,172.0
+5009,Outbox,files first,52.5,13.75,38.75,0.0,0.5,0.0,0.0,165.0
+5009,Outbox,recommended order,56.0,7.25,48.75,0.0,0.0,0.0,0.0,167.5
+5009,Queue backup,files first,53.75,13.75,38.75,1.25,0.5,0.0,0.0,163.75
+5009,Queue backup,recommended order,58.5,7.25,48.75,2.5,0.0,0.0,0.0,170.0
+5009,Outbox and idempotency key,files first,50.0,13.75,36.25,0.0,0.0,0.0,0.0,162.5
+5009,Outbox and idempotency key,recommended order,56.0,7.25,48.75,0.0,0.0,0.0,0.0,167.5
+5009,"Repair step, ledger stores little",files first,36.0,11.0,0.0,0.0,0.0,7.25,0.0,119.5
+5009,"Repair step, ledger stores little",recommended order,25.0,0.0,0.0,0.0,0.0,9.75,0.0,108.5
+5009,Repair step,files first,36.0,11.0,0.0,0.0,0.0,0.0,0.0,119.5
+5009,Repair step,recommended order,25.0,0.0,0.0,0.0,0.0,0.0,0.0,108.5
+5009,All three,files first,36.0,11.0,0.0,0.0,0.0,0.0,0.0,119.5
+5009,All three,recommended order,25.0,0.0,0.0,0.0,0.0,0.0,0.0,108.5
+5010,No protection,files first,111.25,13.0,97.5,0.75,0.0,0.0,0.25,312.25
+5010,No protection,recommended order,119.0,6.75,110.0,2.25,0.0,0.0,0.75,320.0
+5010,Idempotency key,files first,111.25,13.0,97.5,0.75,0.0,0.0,0.25,312.25
+5010,Idempotency key,recommended order,119.0,6.75,110.0,2.25,0.0,0.0,0.75,320.0
+5010,Outbox,files first,111.75,13.0,98.75,0.0,0.25,0.0,0.0,312.75
+5010,Outbox,recommended order,116.75,6.75,110.0,0.0,0.0,0.0,0.0,317.75
+5010,Queue backup,files first,111.75,13.0,98.75,0.0,0.25,0.0,0.0,312.75
+5010,Queue backup,recommended order,116.75,6.75,110.0,0.0,0.0,0.0,0.0,317.75
+5010,Outbox and idempotency key,files first,110.5,13.0,97.5,0.0,0.0,0.0,0.0,311.5
+5010,Outbox and idempotency key,recommended order,116.75,6.75,110.0,0.0,0.0,0.0,0.0,317.75
+5010,"Repair step, ledger stores little",files first,82.0,5.0,0.0,0.0,0.0,19.5,0.0,205.0
+5010,"Repair step, ledger stores little",recommended order,77.0,0.0,0.0,0.0,0.0,22.0,0.0,200.0
+5010,Repair step,files first,82.0,5.0,0.0,0.0,0.0,0.0,0.0,205.0
+5010,Repair step,recommended order,77.0,0.0,0.0,0.0,0.0,0.0,0.0,200.0
+5010,All three,files first,82.0,5.0,0.0,0.0,0.0,0.0,0.0,205.0
+5010,All three,recommended order,77.0,0.0,0.0,0.0,0.0,0.0,0.0,200.0
+5011,No protection,files first,54.75,15.25,38.75,0.75,0.0,0.0,0.25,154.5
+5011,No protection,recommended order,62.0,8.25,53.75,0.0,0.0,0.0,0.0,160.75
+5011,Idempotency key,files first,54.75,15.25,38.75,0.75,0.0,0.0,0.25,154.5
+5011,Idempotency key,recommended order,62.0,8.25,53.75,0.0,0.0,0.0,0.0,160.75
+5011,Outbox,files first,55.25,15.25,40.0,0.0,0.25,0.0,0.0,155.0
+5011,Outbox,recommended order,62.0,8.25,53.75,0.0,0.0,0.0,0.0,160.75
+5011,Queue backup,files first,55.25,15.25,40.0,0.0,0.25,0.0,0.0,155.0
+5011,Queue backup,recommended order,62.0,8.25,53.75,0.0,0.0,0.0,0.0,160.75
+5011,Outbox and idempotency key,files first,54.0,15.25,38.75,0.0,0.0,0.0,0.0,153.75
+5011,Outbox and idempotency key,recommended order,62.0,8.25,53.75,0.0,0.0,0.0,0.0,160.75
+5011,"Repair step, ledger stores little",files first,38.0,10.0,0.0,0.0,0.0,7.75,0.0,106.75
+5011,"Repair step, ledger stores little",recommended order,28.0,0.0,0.0,0.0,0.0,10.75,0.0,96.75
+5011,Repair step,files first,38.0,10.0,0.0,0.0,0.0,0.0,0.0,106.75
+5011,Repair step,recommended order,28.0,0.0,0.0,0.0,0.0,0.0,0.0,96.75
+5011,All three,files first,38.0,10.0,0.0,0.0,0.0,0.0,0.0,106.75
+5011,All three,recommended order,28.0,0.0,0.0,0.0,0.0,0.0,0.0,96.75
+5012,No protection,files first,80.5,14.0,65.0,1.5,0.0,0.0,0.5,245.25
+5012,No protection,recommended order,91.5,9.5,81.25,0.75,0.0,0.0,0.25,252.75
+5012,Idempotency key,files first,80.5,14.0,65.0,1.5,0.0,0.0,0.5,245.25
+5012,Idempotency key,recommended order,91.5,9.5,81.25,0.75,0.0,0.0,0.25,252.75
+5012,Outbox,files first,81.5,14.0,67.5,0.0,0.5,0.0,0.0,246.25
+5012,Outbox,recommended order,90.75,9.5,81.25,0.0,0.0,0.0,0.0,252.0
+5012,Queue backup,files first,81.5,14.0,67.5,0.0,0.5,0.0,0.0,246.25
+5012,Queue backup,recommended order,90.75,9.5,81.25,0.0,0.0,0.0,0.0,252.0
+5012,Outbox and idempotency key,files first,79.0,14.0,65.0,0.0,0.0,0.0,0.0,243.75
+5012,Outbox and idempotency key,recommended order,90.75,9.5,81.25,0.0,0.0,0.0,0.0,252.0
+5012,"Repair step, ledger stores little",files first,57.0,14.0,0.0,0.0,0.0,13.0,0.0,169.75
+5012,"Repair step, ledger stores little",recommended order,43.0,0.0,0.0,0.0,0.0,16.25,0.0,155.75
+5012,Repair step,files first,57.0,14.0,0.0,0.0,0.0,0.0,0.0,169.75
+5012,Repair step,recommended order,43.0,0.0,0.0,0.0,0.0,0.0,0.0,155.75
+5012,All three,files first,57.0,14.0,0.0,0.0,0.0,0.0,0.0,169.75
+5012,All three,recommended order,43.0,0.0,0.0,0.0,0.0,0.0,0.0,155.75
+5013,No protection,files first,68.0,27.75,37.5,2.75,0.0,0.0,0.5,231.25
+5013,No protection,recommended order,71.5,10.5,57.5,3.5,0.0,0.0,0.75,235.75
+5013,Idempotency key,files first,68.0,27.75,37.5,2.75,0.0,0.0,0.5,231.25
+5013,Idempotency key,recommended order,71.5,10.5,57.5,3.5,0.0,0.0,0.75,235.75
+5013,Outbox,files first,67.75,27.75,40.0,0.0,0.5,0.0,0.0,231.0
+5013,Outbox,recommended order,68.0,10.5,57.5,0.0,0.0,0.0,0.0,232.25
+5013,Queue backup,files first,69.0,27.75,40.0,1.25,0.5,0.0,0.0,232.25
+5013,Queue backup,recommended order,70.0,10.5,57.5,2.0,0.0,0.0,0.25,234.25
+5013,Outbox and idempotency key,files first,65.25,27.75,37.5,0.0,0.0,0.0,0.0,228.5
+5013,Outbox and idempotency key,recommended order,68.0,10.5,57.5,0.0,0.0,0.0,0.0,232.25
+5013,"Repair step, ledger stores little",files first,45.0,17.0,0.0,0.0,0.0,7.5,0.0,178.25
+5013,"Repair step, ledger stores little",recommended order,28.0,0.0,0.0,0.0,0.0,11.5,0.0,162.25
+5013,Repair step,files first,45.0,17.0,0.0,0.0,0.0,0.0,0.0,178.25
+5013,Repair step,recommended order,28.0,0.0,0.0,0.0,0.0,0.0,0.0,162.25
+5013,All three,files first,45.0,17.0,0.0,0.0,0.0,0.0,0.0,178.25
+5013,All three,recommended order,28.0,0.0,0.0,0.0,0.0,0.0,0.0,162.25
+5014,No protection,files first,91.75,19.0,70.0,2.75,0.0,0.0,0.5,298.75
+5014,No protection,recommended order,99.0,11.25,85.0,2.75,0.0,0.0,0.5,304.0
+5014,Idempotency key,files first,91.75,19.0,70.0,2.75,0.0,0.0,0.5,298.75
+5014,Idempotency key,recommended order,99.0,11.25,85.0,2.75,0.0,0.0,0.5,304.0
+5014,Outbox,files first,91.5,19.0,72.5,0.0,0.5,0.0,0.0,298.5
+5014,Outbox,recommended order,96.25,11.25,85.0,0.0,0.0,0.0,0.0,301.25
+5014,Queue backup,files first,92.75,19.0,72.5,1.25,0.5,0.0,0.0,299.0
+5014,Queue backup,recommended order,97.5,11.25,85.0,1.25,0.0,0.0,0.0,302.5
+5014,Outbox and idempotency key,files first,89.0,19.0,70.0,0.0,0.0,0.0,0.0,296.0
+5014,Outbox and idempotency key,recommended order,96.25,11.25,85.0,0.0,0.0,0.0,0.0,301.25
+5014,"Repair step, ledger stores little",files first,66.0,16.0,0.0,0.0,0.0,14.0,0.0,217.0
+5014,"Repair step, ledger stores little",recommended order,50.0,0.0,0.0,0.0,0.0,17.0,0.0,201.0
+5014,Repair step,files first,66.0,16.0,0.0,0.0,0.0,0.0,0.0,217.0
+5014,Repair step,recommended order,50.0,0.0,0.0,0.0,0.0,0.0,0.0,201.0
+5014,All three,files first,66.0,16.0,0.0,0.0,0.0,0.0,0.0,217.0
+5014,All three,recommended order,50.0,0.0,0.0,0.0,0.0,0.0,0.0,201.0
+5015,No protection,files first,93.5,10.75,81.25,1.5,0.0,0.0,0.5,299.0
+5015,No protection,recommended order,100.5,6.5,92.5,1.5,0.0,0.0,0.5,304.5
+5015,Idempotency key,files first,93.5,10.75,81.25,1.5,0.0,0.0,0.5,299.0
+5015,Idempotency key,recommended order,100.5,6.5,92.5,1.5,0.0,0.0,0.5,304.5
+5015,Outbox,files first,94.5,10.75,83.75,0.0,0.5,0.0,0.0,300.0
+5015,Outbox,recommended order,99.0,6.5,92.5,0.0,0.0,0.0,0.0,303.0
+5015,Queue backup,files first,94.5,10.75,83.75,0.0,0.5,0.0,0.0,300.0
+5015,Queue backup,recommended order,99.0,6.5,92.5,0.0,0.0,0.0,0.0,303.0
+5015,Outbox and idempotency key,files first,92.0,10.75,81.25,0.0,0.0,0.0,0.0,297.5
+5015,Outbox and idempotency key,recommended order,99.0,6.5,92.5,0.0,0.0,0.0,0.0,303.0
+5015,"Repair step, ledger stores little",files first,69.0,11.0,0.0,0.0,0.0,16.25,0.0,209.5
+5015,"Repair step, ledger stores little",recommended order,58.0,0.0,0.0,0.0,0.0,18.5,0.0,199.5
+5015,Repair step,files first,69.0,11.0,0.0,0.0,0.0,0.0,0.0,209.5
+5015,Repair step,recommended order,58.0,0.0,0.0,0.0,0.0,0.0,0.0,199.5
+5015,All three,files first,69.0,11.0,0.0,0.0,0.0,0.0,0.0,209.5
+5015,All three,recommended order,58.0,0.0,0.0,0.0,0.0,0.0,0.0,199.5
+5016,No protection,files first,103.0,19.25,80.0,3.75,0.0,0.0,1.25,329.5
+5016,No protection,recommended order,108.25,8.25,100.0,0.0,0.0,0.0,0.0,333.75
+5016,Idempotency key,files first,103.0,19.25,80.0,3.75,0.0,0.0,1.25,329.5
+5016,Idempotency key,recommended order,108.25,8.25,100.0,0.0,0.0,0.0,0.0,333.75
+5016,Outbox,files first,105.5,19.25,86.25,0.0,1.25,0.0,0.0,332.0
+5016,Outbox,recommended order,108.25,8.25,100.0,0.0,0.0,0.0,0.0,333.75
+5016,Queue backup,files first,105.5,19.25,86.25,0.0,1.25,0.0,0.0,332.0
+5016,Queue backup,recommended order,108.25,8.25,100.0,0.0,0.0,0.0,0.0,333.75
+5016,Outbox and idempotency key,files first,99.25,19.25,80.0,0.0,0.0,0.0,0.0,325.75
+5016,Outbox and idempotency key,recommended order,108.25,8.25,100.0,0.0,0.0,0.0,0.0,333.75
+5016,"Repair step, ledger stores little",files first,75.0,18.0,0.0,0.0,0.0,16.0,0.0,237.5
+5016,"Repair step, ledger stores little",recommended order,57.0,0.0,0.0,0.0,0.0,20.0,0.0,219.5
+5016,Repair step,files first,75.0,18.0,0.0,0.0,0.0,0.0,0.0,237.5
+5016,Repair step,recommended order,57.0,0.0,0.0,0.0,0.0,0.0,0.0,219.5
+5016,All three,files first,75.0,18.0,0.0,0.0,0.0,0.0,0.0,237.5
+5016,All three,recommended order,57.0,0.0,0.0,0.0,0.0,0.0,0.0,219.5
+5017,No protection,files first,103.25,24.5,71.25,7.5,0.0,0.0,1.25,334.25
+5017,No protection,recommended order,118.5,15.25,98.75,4.5,0.0,0.0,0.25,349.0
+5017,Idempotency key,files first,103.25,24.5,71.25,7.5,0.0,0.0,1.25,334.25
+5017,Idempotency key,recommended order,118.5,15.25,98.75,4.5,0.0,0.0,0.25,349.0
+5017,Outbox,files first,102.0,24.5,77.5,0.0,1.25,0.0,0.0,333.0
+5017,Outbox,recommended order,114.0,15.25,98.75,0.0,0.0,0.0,0.0,344.5
+5017,Queue backup,files first,105.75,24.5,77.5,3.75,1.25,0.0,0.0,336.75
+5017,Queue backup,recommended order,116.5,14.0,98.75,3.75,0.0,0.0,0.0,347.0
+5017,Outbox and idempotency key,files first,95.75,24.5,71.25,0.0,0.0,0.0,0.0,326.75
+5017,Outbox and idempotency key,recommended order,114.0,15.25,98.75,0.0,0.0,0.0,0.0,344.5
+5017,"Repair step, ledger stores little",files first,68.0,19.0,0.0,0.0,0.0,14.25,0.0,242.0
+5017,"Repair step, ledger stores little",recommended order,49.0,0.0,0.0,0.0,0.0,19.75,0.0,224.0
+5017,Repair step,files first,68.0,19.0,0.0,0.0,0.0,0.0,0.0,242.0
+5017,Repair step,recommended order,49.0,0.0,0.0,0.0,0.0,0.0,0.0,224.0
+5017,All three,files first,68.0,19.0,0.0,0.0,0.0,0.0,0.0,242.0
+5017,All three,recommended order,49.0,0.0,0.0,0.0,0.0,0.0,0.0,224.0
+5018,No protection,files first,70.25,16.75,50.0,3.5,0.0,0.0,0.75,257.0
+5018,No protection,recommended order,81.0,11.25,66.25,3.5,0.0,0.0,0.75,267.25
+5018,Idempotency key,files first,70.25,16.75,50.0,3.5,0.0,0.0,0.75,257.0
+5018,Idempotency key,recommended order,81.0,11.25,66.25,3.5,0.0,0.0,0.75,267.25
+5018,Outbox,files first,70.5,16.75,53.75,0.0,0.75,0.0,0.0,257.25
+5018,Outbox,recommended order,77.5,11.25,66.25,0.0,0.0,0.0,0.0,263.75
+5018,Queue backup,files first,71.25,16.75,52.5,2.0,0.5,0.0,0.25,256.25
+5018,Queue backup,recommended order,77.5,10.0,66.25,1.25,0.0,0.0,0.0,263.75
+5018,Outbox and idempotency key,files first,66.75,16.75,50.0,0.0,0.0,0.0,0.0,253.5
+5018,Outbox and idempotency key,recommended order,77.5,11.25,66.25,0.0,0.0,0.0,0.0,263.75
+5018,"Repair step, ledger stores little",files first,47.0,11.0,0.0,0.0,0.0,10.0,0.0,193.75
+5018,"Repair step, ledger stores little",recommended order,36.0,0.0,0.0,0.0,0.0,13.25,0.0,182.75
+5018,Repair step,files first,47.0,11.0,0.0,0.0,0.0,0.0,0.0,193.75
+5018,Repair step,recommended order,36.0,0.0,0.0,0.0,0.0,0.0,0.0,182.75
+5018,All three,files first,47.0,11.0,0.0,0.0,0.0,0.0,0.0,193.75
+5018,All three,recommended order,36.0,0.0,0.0,0.0,0.0,0.0,0.0,182.75
+5019,No protection,files first,50.5,12.25,36.25,2.0,0.0,0.0,0.25,188.0
+5019,No protection,recommended order,57.0,6.0,47.5,3.5,0.0,0.0,0.75,191.5
+5019,Idempotency key,files first,50.5,12.25,36.25,2.0,0.0,0.0,0.25,188.0
+5019,Idempotency key,recommended order,57.0,6.0,47.5,3.5,0.0,0.0,0.75,191.5
+5019,Outbox,files first,49.75,12.25,37.5,0.0,0.25,0.0,0.0,187.25
+5019,Outbox,recommended order,53.5,6.0,47.5,0.0,0.0,0.0,0.0,188.0
+5019,Queue backup,files first,51.0,12.25,37.5,1.25,0.25,0.0,0.0,188.5
+5019,Queue backup,recommended order,54.75,6.0,47.5,1.25,0.0,0.0,0.0,189.25
+5019,Outbox and idempotency key,files first,48.5,12.25,36.25,0.0,0.0,0.0,0.0,186.0
+5019,Outbox and idempotency key,recommended order,53.5,6.0,47.5,0.0,0.0,0.0,0.0,188.0
+5019,"Repair step, ledger stores little",files first,33.0,11.0,0.0,0.0,0.0,7.25,0.0,141.5
+5019,"Repair step, ledger stores little",recommended order,22.0,0.0,0.0,0.0,0.0,9.5,0.0,130.5
+5019,Repair step,files first,33.0,11.0,0.0,0.0,0.0,0.0,0.0,141.5
+5019,Repair step,recommended order,22.0,0.0,0.0,0.0,0.0,0.0,0.0,130.5
+5019,All three,files first,33.0,11.0,0.0,0.0,0.0,0.0,0.0,141.5
+5019,All three,recommended order,22.0,0.0,0.0,0.0,0.0,0.0,0.0,130.5
+5020,No protection,files first,90.0,16.75,72.5,0.75,0.0,0.0,0.25,266.25
+5020,No protection,recommended order,107.75,12.75,95.0,0.0,0.0,0.0,0.0,286.5
+5020,Idempotency key,files first,90.0,16.75,72.5,0.75,0.0,0.0,0.25,266.25
+5020,Idempotency key,recommended order,107.75,12.75,95.0,0.0,0.0,0.0,0.0,286.5
+5020,Outbox,files first,90.5,16.75,73.75,0.0,0.25,0.0,0.0,266.75
+5020,Outbox,recommended order,107.75,12.75,95.0,0.0,0.0,0.0,0.0,286.5
+5020,Queue backup,files first,90.5,16.75,73.75,0.0,0.25,0.0,0.0,266.75
+5020,Queue backup,recommended order,107.75,12.75,95.0,0.0,0.0,0.0,0.0,286.5
+5020,Outbox and idempotency key,files first,89.25,16.75,72.5,0.0,0.0,0.0,0.0,265.5
+5020,Outbox and idempotency key,recommended order,107.75,12.75,95.0,0.0,0.0,0.0,0.0,286.5
+5020,"Repair step, ledger stores little",files first,62.0,4.0,0.0,0.0,0.0,14.5,0.0,180.25
+5020,"Repair step, ledger stores little",recommended order,58.0,0.0,0.0,0.0,0.0,19.0,0.0,178.25
+5020,Repair step,files first,62.0,4.0,0.0,0.0,0.0,0.0,0.0,180.25
+5020,Repair step,recommended order,58.0,0.0,0.0,0.0,0.0,0.0,0.0,178.25
+5020,All three,files first,62.0,4.0,0.0,0.0,0.0,0.0,0.0,180.25
+5020,All three,recommended order,58.0,0.0,0.0,0.0,0.0,0.0,0.0,178.25
+5021,No protection,files first,51.5,6.5,45.0,0.0,0.0,0.0,0.0,154.0
+5021,No protection,recommended order,58.25,5.75,52.5,0.0,0.0,0.0,0.0,160.75
+5021,Idempotency key,files first,51.5,6.5,45.0,0.0,0.0,0.0,0.0,154.0
+5021,Idempotency key,recommended order,58.25,5.75,52.5,0.0,0.0,0.0,0.0,160.75
+5021,Outbox,files first,51.5,6.5,45.0,0.0,0.0,0.0,0.0,154.0
+5021,Outbox,recommended order,58.25,5.75,52.5,0.0,0.0,0.0,0.0,160.75
+5021,Queue backup,files first,51.5,6.5,45.0,0.0,0.0,0.0,0.0,154.0
+5021,Queue backup,recommended order,58.25,5.75,52.5,0.0,0.0,0.0,0.0,160.75
+5021,Outbox and idempotency key,files first,51.5,6.5,45.0,0.0,0.0,0.0,0.0,154.0
+5021,Outbox and idempotency key,recommended order,58.25,5.75,52.5,0.0,0.0,0.0,0.0,160.75
+5021,"Repair step, ledger stores little",files first,38.0,4.0,0.0,0.0,0.0,9.0,0.0,104.5
+5021,"Repair step, ledger stores little",recommended order,34.0,0.0,0.0,0.0,0.0,10.5,0.0,101.5
+5021,Repair step,files first,38.0,4.0,0.0,0.0,0.0,0.0,0.0,104.5
+5021,Repair step,recommended order,34.0,0.0,0.0,0.0,0.0,0.0,0.0,101.5
+5021,All three,files first,38.0,4.0,0.0,0.0,0.0,0.0,0.0,104.5
+5021,All three,recommended order,34.0,0.0,0.0,0.0,0.0,0.0,0.0,101.5
+5022,No protection,files first,75.25,17.0,57.5,0.75,0.0,0.0,0.25,256.25
+5022,No protection,recommended order,85.75,9.0,73.75,3.0,0.0,0.0,1.0,266.25
+5022,Idempotency key,files first,75.25,17.0,57.5,0.75,0.0,0.0,0.25,256.25
+5022,Idempotency key,recommended order,85.75,9.0,73.75,3.0,0.0,0.0,1.0,266.25
+5022,Outbox,files first,75.75,17.0,58.75,0.0,0.25,0.0,0.0,256.75
+5022,Outbox,recommended order,82.75,9.0,73.75,0.0,0.0,0.0,0.0,263.25
+5022,Queue backup,files first,75.75,17.0,58.75,0.0,0.25,0.0,0.0,256.75
+5022,Queue backup,recommended order,82.75,9.0,73.75,0.0,0.0,0.0,0.0,263.25
+5022,Outbox and idempotency key,files first,74.5,17.0,57.5,0.0,0.0,0.0,0.0,255.5
+5022,Outbox and idempotency key,recommended order,82.75,9.0,73.75,0.0,0.0,0.0,0.0,263.25
+5022,"Repair step, ledger stores little",files first,51.0,11.0,0.0,0.0,0.0,11.5,0.0,186.0
+5022,"Repair step, ledger stores little",recommended order,40.0,0.0,0.0,0.0,0.0,14.75,0.0,177.0
+5022,Repair step,files first,51.0,11.0,0.0,0.0,0.0,0.0,0.0,186.0
+5022,Repair step,recommended order,40.0,0.0,0.0,0.0,0.0,0.0,0.0,177.0
+5022,All three,files first,51.0,11.0,0.0,0.0,0.0,0.0,0.0,186.0
+5022,All three,recommended order,40.0,0.0,0.0,0.0,0.0,0.0,0.0,177.0
+5023,No protection,files first,51.25,19.5,28.75,3.0,0.0,0.0,1.0,182.75
+5023,No protection,recommended order,58.0,8.25,47.5,2.25,0.0,0.0,0.75,191.5
+5023,Idempotency key,files first,51.25,19.5,28.75,3.0,0.0,0.0,1.0,182.75
+5023,Idempotency key,recommended order,58.0,8.25,47.5,2.25,0.0,0.0,0.75,191.5
+5023,Outbox,files first,53.25,19.5,33.75,0.0,1.0,0.0,0.0,184.75
+5023,Outbox,recommended order,55.75,8.25,47.5,0.0,0.0,0.0,0.0,189.25
+5023,Queue backup,files first,53.25,19.5,33.75,0.0,1.0,0.0,0.0,184.75
+5023,Queue backup,recommended order,56.5,8.25,47.5,0.75,0.0,0.0,0.25,190.0
+5023,Outbox and idempotency key,files first,48.25,19.5,28.75,0.0,0.0,0.0,0.0,179.75
+5023,Outbox and idempotency key,recommended order,55.75,8.25,47.5,0.0,0.0,0.0,0.0,189.25
+5023,"Repair step, ledger stores little",files first,32.0,11.0,0.0,0.0,0.0,5.75,0.0,140.5
+5023,"Repair step, ledger stores little",recommended order,21.0,0.0,0.0,0.0,0.0,9.5,0.0,130.5
+5023,Repair step,files first,32.0,11.0,0.0,0.0,0.0,0.0,0.0,140.5
+5023,Repair step,recommended order,21.0,0.0,0.0,0.0,0.0,0.0,0.0,130.5
+5023,All three,files first,32.0,11.0,0.0,0.0,0.0,0.0,0.0,140.5
+5023,All three,recommended order,21.0,0.0,0.0,0.0,0.0,0.0,0.0,130.5
+5024,No protection,files first,64.25,4.75,58.75,0.75,0.0,0.0,0.25,209.5
+5024,No protection,recommended order,68.75,3.0,65.0,0.75,0.0,0.0,0.25,213.0
+5024,Idempotency key,files first,64.25,4.75,58.75,0.75,0.0,0.0,0.25,209.5
+5024,Idempotency key,recommended order,68.75,3.0,65.0,0.75,0.0,0.0,0.25,213.0
+5024,Outbox,files first,64.75,4.75,60.0,0.0,0.25,0.0,0.0,210.0
+5024,Outbox,recommended order,68.0,3.0,65.0,0.0,0.0,0.0,0.0,212.25
+5024,Queue backup,files first,64.75,4.75,60.0,0.0,0.25,0.0,0.0,208.25
+5024,Queue backup,recommended order,68.0,3.0,65.0,0.0,0.0,0.0,0.0,212.25
+5024,Outbox and idempotency key,files first,63.5,4.75,58.75,0.0,0.0,0.0,0.0,208.75
+5024,Outbox and idempotency key,recommended order,68.0,3.0,65.0,0.0,0.0,0.0,0.0,212.25
+5024,"Repair step, ledger stores little",files first,48.0,4.0,0.0,0.0,0.0,11.75,0.0,146.25
+5024,"Repair step, ledger stores little",recommended order,44.0,0.0,0.0,0.0,0.0,13.0,0.0,142.25
+5024,Repair step,files first,48.0,4.0,0.0,0.0,0.0,0.0,0.0,146.25
+5024,Repair step,recommended order,44.0,0.0,0.0,0.0,0.0,0.0,0.0,142.25
+5024,All three,files first,48.0,4.0,0.0,0.0,0.0,0.0,0.0,146.25
+5024,All three,recommended order,44.0,0.0,0.0,0.0,0.0,0.0,0.0,142.25
+5025,No protection,files first,73.0,14.25,58.75,0.0,0.0,0.0,0.0,241.5
+5025,No protection,recommended order,78.25,7.25,68.75,2.25,0.0,0.0,0.75,245.75
+5025,Idempotency key,files first,73.0,14.25,58.75,0.0,0.0,0.0,0.0,241.5
+5025,Idempotency key,recommended order,78.25,7.25,68.75,2.25,0.0,0.0,0.75,245.75
+5025,Outbox,files first,73.0,14.25,58.75,0.0,0.0,0.0,0.0,241.5
+5025,Outbox,recommended order,76.0,7.25,68.75,0.0,0.0,0.0,0.0,243.5
+5025,Queue backup,files first,73.0,14.25,58.75,0.0,0.0,0.0,0.0,241.5
+5025,Queue backup,recommended order,76.0,7.25,68.75,0.0,0.0,0.0,0.0,243.5
+5025,Outbox and idempotency key,files first,73.0,14.25,58.75,0.0,0.0,0.0,0.0,241.5
+5025,Outbox and idempotency key,recommended order,76.0,7.25,68.75,0.0,0.0,0.0,0.0,243.5
+5025,"Repair step, ledger stores little",files first,53.0,12.0,0.0,0.0,0.0,11.75,0.0,174.5
+5025,"Repair step, ledger stores little",recommended order,41.0,0.0,0.0,0.0,0.0,13.75,0.0,164.5
+5025,Repair step,files first,53.0,12.0,0.0,0.0,0.0,0.0,0.0,174.5
+5025,Repair step,recommended order,41.0,0.0,0.0,0.0,0.0,0.0,0.0,164.5
+5025,All three,files first,53.0,12.0,0.0,0.0,0.0,0.0,0.0,174.5
+5025,All three,recommended order,41.0,0.0,0.0,0.0,0.0,0.0,0.0,164.5
+5026,No protection,files first,74.5,15.0,58.75,0.75,0.0,0.0,0.25,249.75
+5026,No protection,recommended order,80.25,7.25,70.0,3.0,0.0,0.0,1.0,253.0
+5026,Idempotency key,files first,74.5,15.0,58.75,0.75,0.0,0.0,0.25,249.75
+5026,Idempotency key,recommended order,80.25,7.25,70.0,3.0,0.0,0.0,1.0,253.0
+5026,Outbox,files first,75.0,15.0,60.0,0.0,0.25,0.0,0.0,250.25
+5026,Outbox,recommended order,77.25,7.25,70.0,0.0,0.0,0.0,0.0,250.0
+5026,Queue backup,files first,75.0,15.0,60.0,0.0,0.25,0.0,0.0,250.25
+5026,Queue backup,recommended order,78.0,7.25,70.0,0.75,0.0,0.0,0.25,250.75
+5026,Outbox and idempotency key,files first,73.75,15.0,58.75,0.0,0.0,0.0,0.0,249.0
+5026,Outbox and idempotency key,recommended order,77.25,7.25,70.0,0.0,0.0,0.0,0.0,250.0
+5026,"Repair step, ledger stores little",files first,53.0,12.0,0.0,0.0,0.0,11.75,0.0,181.25
+5026,"Repair step, ledger stores little",recommended order,41.0,0.0,0.0,0.0,0.0,14.0,0.0,169.25
+5026,Repair step,files first,53.0,12.0,0.0,0.0,0.0,0.0,0.0,181.25
+5026,Repair step,recommended order,41.0,0.0,0.0,0.0,0.0,0.0,0.0,169.25
+5026,All three,files first,53.0,12.0,0.0,0.0,0.0,0.0,0.0,181.25
+5026,All three,recommended order,41.0,0.0,0.0,0.0,0.0,0.0,0.0,169.25
+5027,No protection,files first,97.25,18.5,76.25,2.5,0.0,0.0,0.0,298.5
+5027,No protection,recommended order,112.25,12.5,95.0,4.75,0.0,0.0,0.75,307.0
+5027,Idempotency key,files first,97.25,18.5,76.25,2.5,0.0,0.0,0.0,298.5
+5027,Idempotency key,recommended order,112.25,12.5,95.0,4.75,0.0,0.0,0.75,307.0
+5027,Outbox,files first,94.75,18.5,76.25,0.0,0.0,0.0,0.0,296.0
+5027,Outbox,recommended order,107.5,12.5,95.0,0.0,0.0,0.0,0.0,302.25
+5027,Queue backup,files first,97.25,18.5,76.25,2.5,0.0,0.0,0.0,297.75
+5027,Queue backup,recommended order,110.0,12.5,95.0,2.5,0.0,0.0,0.0,304.75
+5027,Outbox and idempotency key,files first,94.75,18.5,76.25,0.0,0.0,0.0,0.0,296.0
+5027,Outbox and idempotency key,recommended order,107.5,12.5,95.0,0.0,0.0,0.0,0.0,302.25
+5027,"Repair step, ledger stores little",files first,66.0,18.0,0.0,0.0,0.0,15.25,0.0,206.25
+5027,"Repair step, ledger stores little",recommended order,48.0,0.0,0.0,0.0,0.0,19.0,0.0,188.25
+5027,Repair step,files first,66.0,18.0,0.0,0.0,0.0,0.0,0.0,206.25
+5027,Repair step,recommended order,48.0,0.0,0.0,0.0,0.0,0.0,0.0,188.25
+5027,All three,files first,66.0,18.0,0.0,0.0,0.0,0.0,0.0,206.25
+5027,All three,recommended order,48.0,0.0,0.0,0.0,0.0,0.0,0.0,188.25
+5028,No protection,files first,87.25,34.75,48.75,3.75,0.0,0.0,1.25,277.25
+5028,No protection,recommended order,102.5,17.25,83.75,1.5,0.0,0.0,0.5,292.5
+5028,Idempotency key,files first,87.25,34.75,48.75,3.75,0.0,0.0,1.25,277.25
+5028,Idempotency key,recommended order,102.5,17.25,83.75,1.5,0.0,0.0,0.5,292.5
+5028,Outbox,files first,89.75,34.75,55.0,0.0,1.25,0.0,0.0,279.75
+5028,Outbox,recommended order,101.0,17.25,83.75,0.0,0.0,0.0,0.0,291.0
+5028,Queue backup,files first,89.75,34.75,55.0,0.0,1.25,0.0,0.0,279.75
+5028,Queue backup,recommended order,101.75,17.25,83.75,0.75,0.0,0.0,0.25,291.75
+5028,Outbox and idempotency key,files first,83.5,34.75,48.75,0.0,0.0,0.0,0.0,273.5
+5028,Outbox and idempotency key,recommended order,101.0,17.25,83.75,0.0,0.0,0.0,0.0,291.0
+5028,"Repair step, ledger stores little",files first,55.0,23.0,0.0,0.0,0.0,9.75,0.0,206.0
+5028,"Repair step, ledger stores little",recommended order,32.0,0.0,0.0,0.0,0.0,16.75,0.0,184.0
+5028,Repair step,files first,55.0,23.0,0.0,0.0,0.0,0.0,0.0,206.0
+5028,Repair step,recommended order,32.0,0.0,0.0,0.0,0.0,0.0,0.0,184.0
+5028,All three,files first,55.0,23.0,0.0,0.0,0.0,0.0,0.0,206.0
+5028,All three,recommended order,32.0,0.0,0.0,0.0,0.0,0.0,0.0,184.0
+5029,No protection,files first,73.25,16.75,53.75,2.75,0.0,0.0,0.5,230.75
+5029,No protection,recommended order,86.0,12.25,72.5,1.25,0.0,0.0,0.0,240.0
+5029,Idempotency key,files first,73.25,16.75,53.75,2.75,0.0,0.0,0.5,230.75
+5029,Idempotency key,recommended order,86.0,12.25,72.5,1.25,0.0,0.0,0.0,240.0
+5029,Outbox,files first,73.0,16.75,56.25,0.0,0.5,0.0,0.0,230.5
+5029,Outbox,recommended order,83.5,11.0,72.5,0.0,0.0,0.0,0.0,237.5
+5029,Queue backup,files first,74.25,16.75,56.25,1.25,0.5,0.0,0.0,231.75
+5029,Queue backup,recommended order,84.75,11.0,72.5,1.25,0.0,0.0,0.0,238.75
+5029,Outbox and idempotency key,files first,70.5,16.75,53.75,0.0,0.0,0.0,0.0,228.0
+5029,Outbox and idempotency key,recommended order,83.5,11.0,72.5,0.0,0.0,0.0,0.0,237.5
+5029,"Repair step, ledger stores little",files first,50.0,16.0,0.0,0.0,0.0,10.75,0.0,164.5
+5029,"Repair step, ledger stores little",recommended order,34.0,0.0,0.0,0.0,0.0,14.5,0.0,148.5
+5029,Repair step,files first,50.0,16.0,0.0,0.0,0.0,0.0,0.0,164.5
+5029,Repair step,recommended order,34.0,0.0,0.0,0.0,0.0,0.0,0.0,148.5
+5029,All three,files first,50.0,16.0,0.0,0.0,0.0,0.0,0.0,164.5
+5029,All three,recommended order,34.0,0.0,0.0,0.0,0.0,0.0,0.0,148.5

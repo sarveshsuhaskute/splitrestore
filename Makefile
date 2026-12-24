@@ -5,7 +5,7 @@ APPS := ledger recorder floci postgres seaweedfs rabbitmq private-api private-wo
 PRIVATE := postgres seaweedfs rabbitmq private-api private-worker-1 private-worker-2
 
 help:
-	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-14s %s\n", $$1, $$2}'
 
 check-tools:
 	@command -v docker >/dev/null || { echo "Install Docker Desktop first"; exit 1; }
@@ -71,22 +71,37 @@ test-unit: ## Tests that need no containers
 test: test-unit up ## All tests, including both deployments end to end
 	$(PY) -W ignore -m pytest -m e2e -W ignore::DeprecationWarning
 
-experiments-fast: ## E1, E2, E3 and E6 (no containers)
+experiments-fast: ## E1, E2, E3, E6 and E7 (no containers)
 	@mkdir -p var
-	$(PY) -m experiments.run e1 & p1=$$!; $(PY) -m experiments.run e2 & p2=$$!; $(PY) -m experiments.run e3 e6 & p3=$$!; \
+	$(PY) -m experiments.run e1 & p1=$$!; $(PY) -m experiments.run e2 & p2=$$!; $(PY) -m experiments.run e3 e6 e7 & p3=$$!; \
 	wait $$p1 && wait $$p2 && wait $$p3
 	$(PY) -m experiments.report
 
 experiments: experiments-fast up ## All experiments, charts and tables
 	@echo "Each deployment is measured while the other one is stopped."
 	docker compose stop -t 5 control $(PRIVATE)
-	$(PY) -W ignore -m experiments.run e4-public live-public
+	$(PY) -W ignore -m experiments.run e4-public
 	docker compose stop -t 5 floci
 	docker compose up -d --wait --wait-timeout 180 $(PRIVATE)
 	$(PY) -W ignore -m splitrestore.cli prepare --deployments private
-	$(PY) -W ignore -m experiments.run e4-private live-private
+	$(PY) -W ignore -m experiments.run e4-private
+	@echo "Live traffic: both deployments at the same time, about 20 minutes."
+	$(MAKE) -s up
+	docker compose stop -t 5 control
+	$(PY) -W ignore -m experiments.run e8-public live-public & p1=$$!; $(PY) -W ignore -m experiments.run e8-private live-private & p2=$$!; \
+	wait $$p1 && wait $$p2
+	$(MAKE) -s k8s-run
 	$(PY) -m experiments.report
 	docker build -q --target control -t splitrestore-control:local -f docker/app.Dockerfile .
+
+k8s: up k8s-run ## E9: scaling, failover and autoscaling on a one-node Kubernetes cluster (about 10 minutes)
+	$(PY) -m experiments.report
+
+k8s-run:
+	docker compose stop -t 5 private-api private-worker-1 private-worker-2
+	docker compose up -d k3s
+	$(PY) -W ignore -m experiments.k8s; s=$$?; docker compose rm -fsv k3s >/dev/null 2>&1; docker volume rm splitrestore_k3s-data >/dev/null; \
+	docker compose up -d private-api private-worker-1 private-worker-2; exit $$s
 
 cloudsim: ## Extra: recovery time against the number of VMs
 	docker build -q -t splitrestore-cloudsim:local extras/cloudsim
@@ -98,10 +113,10 @@ vm-snapshot: ## Extra: Linux VM snapshot and restore with Lima
 
 clean: ## Remove this project's containers, volumes, images and build files (results are kept)
 	-docker ps -aq --filter network=splitrestore-net --filter name=floci-aws-medroute | xargs docker rm -f
-	docker compose --profile tools down -v --remove-orphans
+	docker compose --profile tools --profile k8s down -v --remove-orphans
 	-docker image rm splitrestore-app:local splitrestore-control:local splitrestore-tofu:local splitrestore-cloudsim:local
 	rm -rf .venv build var .env dashboard/dist dashboard/node_modules .pytest_cache .hypothesis
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
 	@echo "Clean. Results and documents were kept."
 
-.PHONY: ca help check-tools setup images model up infra smoke demo demo-cli test-unit test experiments-fast experiments cloudsim vm-snapshot clean
+.PHONY: ca help check-tools setup images model up infra smoke demo demo-cli k8s k8s-run test-unit test experiments-fast experiments cloudsim vm-snapshot clean

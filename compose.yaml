@@ -13,6 +13,7 @@ volumes:
   floci-data:
   certs:
   ca:
+  k3s-data:
 
 configs:
   rabbitmq:
@@ -148,6 +149,17 @@ services:
     volumes: [ca:/ca:ro]
     depends_on: *needs-certs
     ports: ["127.0.0.1:47202:8000"]
+
+  # ---- optional: a one-node Kubernetes cluster for the scaling experiment ----
+  k3s:
+    image: rancher/k3s:v1.35.12-k3s1
+    profiles: [k8s]
+    networks: [net]
+    privileged: true  # Kubernetes starts containers of its own. Runs only during `make k8s`
+    command: server --disable=traefik,servicelb,local-storage --node-name=splitrestore --tls-san=k3s
+    tmpfs: [/run, /var/run]
+    volumes: [k3s-data:/var/lib/rancher/k3s]
+    ports: ["127.0.0.1:47300:30200"]
 
   # ---- SplitRestore itself: API, risk model and dashboard ----
   control:

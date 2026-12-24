@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { api, num, useApi, wall, type Health, type Outcome, type Sla } from '../api'
+import { api, num, useApi, wall, type Health, type Outcome, type Protection, type Sla } from '../api'
 import type { Shared } from '../App'
-import { DamageBar, Empty, ErrorBox, Loading, Problems, SlaBox, Status, cap } from '../ui'
+import { DamageBar, Empty, ErrorBox, Loading, Problems, Protections, SlaBox, Status, cap } from '../ui'
 
 interface State {
   stage: string; busy: string | null; error: string | null; messages: { at: number; text: string }[]
@@ -15,13 +15,14 @@ const WORKING: Record<string, string> = { start: 'Starting', backup: 'Backing up
 export function Demo({ go }: Shared) {
   const [dep, setDep] = useState<'public' | 'private'>('private')
   const [repair, setRepair] = useState(false)
+  const [protections, setProtections] = useState<Protection[]>([])
   const [failed, setFailed] = useState<string | null>(null)
   const { data: s, error, reload } = useApi<State>(`/demo/${dep}`, undefined, 700)
   const { data: all, error: blind } = useApi<Record<string, Record<string, Health>>>('/overview', undefined, 3000)
   const at = s ? STAGES.indexOf(s.stage) : -1
   const step = async (name: string) => {
     setFailed(null)
-    try { await api(`/demo/${dep}/${name}`, { repair }) } catch (e) { setFailed((e as Error).message) }
+    try { await api(`/demo/${dep}/${name}`, { repair, protections }) } catch (e) { setFailed((e as Error).message) }
     reload()
   }
   const health = blind ? undefined : all?.[dep] // never show an old green light
@@ -33,6 +34,7 @@ export function Demo({ go }: Shared) {
       <div className="row toolbar">
         <label>Deployment<select value={dep} disabled={!!s?.busy} onChange={(e) => setDep(e.target.value as 'public')}><option value="private">private (self-hosted)</option><option value="public">public (AWS emulator)</option></select></label>
         <label><input type="checkbox" checked={repair} onChange={(e) => setRepair(e.target.checked)} disabled={at >= 4 && at < 5} />Run the repair step after the restore</label>
+        <Protections value={protections} onChange={setProtections} disabled={at > 0 && at < 5} />
         {s && s.stage !== 'idle' && <button onClick={() => step('start')} disabled={!!s.busy}>Start over</button>}
       </div>
       {(error || failed || s?.error) && <ErrorBox message={(error || failed || s?.error)!} retry={s?.error ? () => step('start') : reload} />}

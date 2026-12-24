@@ -23,6 +23,8 @@ def admin(state, method, path):
     """Shared control endpoints: status, halt and restart."""
     if (method, path) == ("GET", "/status"):
         return {**state, "boot": BOOT}
+    if (method, path) == ("GET", "/ready"):  # for Kubernetes: 404 until the worker is connected to its queue
+        return {"ready": True} if state.get("connected") else None
     if (method, path) == ("POST", "/halt"):
         state["halted"] = True
         return {"ok": True}
@@ -96,6 +98,17 @@ def run_api():
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")
 
 
+def slowly(gen, seconds=float(os.environ.get("SR_STEP_SECONDS", 0))):
+    """Waits after every write if asked to, like a slow payment company would. Used only by the scaling experiment."""
+    while True:
+        try:
+            next(gen)
+        except StopIteration:
+            return
+        time.sleep(seconds)
+        yield
+
+
 def run_worker():
     from . import handlers
     from .selfhosted import QUEUE, ctx_from_env, rabbit
@@ -125,7 +138,7 @@ def run_worker():
                     if method:
                         state["in_flight"] = 1
                         m = json.loads(body)
-                        handlers.run(handlers.on_message(ctx, m["body"]))
+                        handlers.run(slowly(handlers.on_message(ctx, m["body"])))
                         ctx.ack(m["key"])
                         ch.basic_ack(method.delivery_tag)
                         state["processed"] += 1

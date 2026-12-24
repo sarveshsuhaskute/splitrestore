@@ -9,8 +9,9 @@ from functools import lru_cache
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from medroute.context import OPTIONS
 from medroute.http import call
 
 from . import deployments, incident, sla
@@ -43,6 +44,14 @@ class PlanIn(BaseModel):
 class RunIn(BaseModel):
     seed: int = Field(1, ge=0, le=99_999)
     profile: str = "normal"
+    protections: list[str] = []
+
+    @field_validator("protections")
+    @classmethod
+    def known(cls, v):
+        if set(v) - set(OPTIONS):
+            raise ValueError(f"Unknown protection, use {', '.join(OPTIONS)}")
+        return sorted(set(v))
 
 
 class EvaluateIn(RunIn):
@@ -55,10 +64,10 @@ class SearchIn(RunIn):
 
 
 @lru_cache(16)
-def engine(seed, profile):
+def engine(seed, profile, protections=()):
     if profile not in PROFILES:
         raise HTTPException(422, f"Unknown traffic profile {profile!r}")
-    return FastEngine(simulate(seed, profile))
+    return FastEngine(simulate(seed, profile, protections))
 
 
 def outcome_json(fe, out, limit=400):
@@ -108,8 +117,11 @@ def overview():
 
 # ---------------------------------------------------------------- fast engine
 @app.get("/api/runs/{profile}/{seed}")
-def run_log(profile: str, seed: int):
-    fe = engine(seed, profile)
+def run_log(profile: str, seed: int, protections: str = ""):
+    names = tuple(sorted(p for p in protections.split(",") if p))
+    if set(names) - set(OPTIONS):
+        raise HTTPException(422, "Unknown protection")
+    fe = engine(seed, profile, names)
     lo, hi = slot(fe.log)
     return {"seed": seed, "profile": profile, "end": fe.log.end, "slot": [lo, hi], "events": [
         [e.vtime, e.store, e.event, bool(e.value and e.value.get("temp_dc", 0) > 80)] for e in fe.log.events
@@ -119,7 +131,7 @@ def run_log(profile: str, seed: int):
 
 @app.post("/api/evaluate")
 def evaluate(body: EvaluateIn):
-    fe = engine(body.seed, body.profile)
+    fe = engine(body.seed, body.profile, tuple(body.protections))
     plan = BackupPlan(**body.plan.model_dump())
     t = time.perf_counter()
     out = fe.evaluate(plan)
@@ -133,8 +145,8 @@ def predict(body: EvaluateIn):
     from . import model
     fe = engine(body.seed, body.profile)
     plan = BackupPlan(**body.plan.model_dump())
-    if plan.repair or plan.queue is not None:
-        raise HTTPException(422, "The model was trained only on plans without repair and without a queue backup")
+    if plan.repair or plan.queue is not None or body.protections:
+        raise HTTPException(422, "The model was trained only without repair, queue backup and protections")
     try:
         m = model.load_model()
     except FileNotFoundError as e:
@@ -219,9 +231,8 @@ NEXT = {"start": ("idle", "revealed", "failed", "traffic", "backed_up", "wiped",
 demos, demo_lock = {}, threading.Lock()
 
 
-class DemoIn(BaseModel):
+class DemoIn(RunIn):
     seed: int = Field(7, ge=0, le=99_999)
-    profile: str = "normal"
     speed: float = Field(20, ge=1, le=60)
     order: list[str] = ["files", "sensors", "orders"]
     step_s: float = Field(60, ge=0, le=300)
@@ -251,9 +262,11 @@ class Demo:
             self.run._stop.set()
             self.run._thread.join()
         self.messages, self.result = [], None
-        self.run = LiveRun(dep(self.name), b.seed, b.profile, b.speed)
+        self.run = LiveRun(dep(self.name), b.seed, b.profile, b.speed, b.protections)
         self.say("Emptying the stores and starting a fresh app")
         self.run.prepare()
+        if b.protections:
+            self.say("Protections of the app: " + ", ".join(b.protections))
         self.run.start_traffic()
         self.say(f"Customers and sensors are active ({self.run.total} requests planned)")
         return "traffic"
@@ -344,7 +357,7 @@ def incident_demo(name: str, format: str = "json"):
 
 @app.post("/api/incident")
 def incident_fast(body: EvaluateIn, format: str = "json"):
-    fe = engine(body.seed, body.profile)
+    fe = engine(body.seed, body.profile, tuple(body.protections))
     plan = BackupPlan(**body.plan.model_dump())
     out = fe.evaluate(plan)
     items = Explainer(fe.log, fe.truth).explain_all(out)

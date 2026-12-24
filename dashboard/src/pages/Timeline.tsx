@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api, clock, num, useApi, type Outcome, type Plan, type Sla, type Store } from '../api'
 import type { Shared } from '../App'
 import { useWidth } from '../chart'
-import { DamageBar, ErrorBox, Loading, Problems, RunPicker, SlaBox, cap } from '../ui'
+import { DamageBar, ErrorBox, Loading, Problems, Protections, RunPicker, SlaBox, cap } from '../ui'
 
 interface Log { end: number; slot: [number, number]; events: [number, string, string, boolean][]; no_disaster_problems: number }
 type Result = Outcome & { sla: Sla; engine_ms: number }
@@ -51,7 +51,7 @@ function Lanes({ log, plan, onMove }: { log: Log; plan: Plan; onMove: (s: Store 
 }
 
 export function Timeline({ run, setRun, plan, setPlan, go }: Shared) {
-  const { data: log, error, reload } = useApi<Log>(`/runs/${run.profile}/${run.seed}`)
+  const { data: log, error, reload } = useApi<Log>(`/runs/${run.profile}/${run.seed}?protections=${(run.protections ?? []).join(',')}`)
   const [result, setResult] = useState<Result | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [risk, setRisk] = useState<{ predicted_total: number } | null>(null)
@@ -69,7 +69,7 @@ export function Timeline({ run, setRun, plan, setPlan, go }: Shared) {
       try {
         const r = await api<Result>('/evaluate', { ...run, plan })
         if (live) { setResult(r); setFailed(null) }
-        const p = plan.repair || plan.queue !== null ? null : await api<{ predicted_total: number }>('/model/predict', { ...run, plan })
+        const p = plan.repair || plan.queue !== null || run.protections?.length ? null : await api<{ predicted_total: number }>('/model/predict', { ...run, plan })
         if (live) setRisk(p)
       } catch (e) { if (live) setFailed((e as Error).message) }
     }, 40)
@@ -86,7 +86,8 @@ export function Timeline({ run, setRun, plan, setPlan, go }: Shared) {
         <RunPicker run={run} onChange={(r) => { setResult(null); setRun(r) }} />
         <button onClick={align} disabled={!plan}>Align all backups</button>
         {plan && <><label><input type="checkbox" checked={plan.queue !== null} onChange={(e) => setPlan({ ...plan, queue: e.target.checked ? plan.orders : null })} />Back up the queue</label>
-          <label><input type="checkbox" checked={plan.repair} onChange={(e) => setPlan({ ...plan, repair: e.target.checked })} />Repair step</label></>}
+          <label><input type="checkbox" checked={plan.repair} onChange={(e) => setPlan({ ...plan, repair: e.target.checked })} />Repair step</label>
+          <Protections value={run.protections ?? []} onChange={(protections) => { const keep = plan; setRun({ ...run, protections }); setPlan(keep) }} /></>}
       </div>
       {error && <ErrorBox message={error} retry={reload} />}
       {!log && !error && <Loading what="the event log" />}

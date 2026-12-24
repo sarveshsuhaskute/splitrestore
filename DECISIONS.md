@@ -30,3 +30,11 @@
 | 26 | Live experiments use heavy traffic | With small traffic no customer wrote during the short backups, so live mode could not show a difference. |
 | 27 | A test compares the numbers quoted in the documents with `results/summary.json` | The risk model was trained again after the search boundaries were corrected, and three quoted values had changed in the third digit. |
 | 28 | The dashboard hides the store status when the control service does not answer | It used to keep showing the last green status next to the error. An old green light is exactly the mistake this project warns about. |
+| 29 | Idempotency key and outbox are options of the app, off by default | The weak app stays the baseline, and all earlier results stay the same: the event logs without options are identical to the byte. |
+| 30 | The outbox keeps a job until it is done, not only until it is sent | A usual outbox forgets a job once the broker has it. After a restore the broker has lost it, so the note must live longer. |
+| 31 | A message is recorded just before it is sent | A fast worker could otherwise be recorded as finished before the message was recorded as queued. |
+| 32 | Backups are encrypted by SplitRestore (AES-256-GCM) with a key in `.env` | A changed or swapped backup is refused at restore. DynamoDB's own backups cannot be read by the client and are left to the service. |
+| 33 | The private stores accept only TLS, with a certificate authority made during start-up | The key of the authority is never written to disk. Each store can read only its own key. The ledger, recorder and emulator still use plain HTTP inside the local Docker network. |
+| 34 | Kubernetes (k3s) runs in one container and only for experiment E9 | It needs a privileged container and more memory. The two normal deployments do not depend on it. |
+| 35 | In E9 every write of a worker takes 0.15 s longer | Without this invented delay one worker is already faster than the measurement, and scaling could not be seen. |
+| 36 | The first trial of E8 was thrown away | A pacing error let the naive export run up to 66 s instead of 6 s. |

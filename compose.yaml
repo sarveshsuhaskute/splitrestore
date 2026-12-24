@@ -1,0 +1,19 @@
+name: splitrestore
+
+networks:
+  net:
+    name: splitrestore-net
+
+services:
+  floci:
+    image: floci/floci:2.7.0
+    networks: [net]
+    ports: ["127.0.0.1:4566:4566"]
+    environment:
+      FLOCI_STORAGE_MODE: memory
+      FLOCI_HOSTNAME: floci
+      FLOCI_SERVICES_DOCKER_NETWORK: splitrestore-net
+      FLOCI_SERVICES_UI_ENABLED: "false"
+    volumes:
+      # Floci starts one real container per Lambda environment, so it needs the Docker socket.
+      - /var/run/docker.sock:/var/run/docker.sock

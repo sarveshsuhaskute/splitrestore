@@ -1,0 +1,100 @@
+# Correctness rules for MedRoute.
+#
+# How to read a rule:
+#   for_each   the records to look at
+#   when       only records that match (a value, or {gt: number})
+#   must_have  another record that has to exist. $name means "the same value as in the first record"
+#   with       fields that the other record must also have
+#   at_most    alternatively: the largest allowed number of matching records
+#   once_per   report at most one problem for each value of this field
+#   severity   1 (minor) to 5 (dangerous or money lost)
+#   category   torn     = two restored stores contradict each other
+#              external = the restored app disagrees with the payment company
+#              unfinished = work that can never finish because its queue message was lost
+#   covers     lost records already explained by this problem, so that they are not counted twice
+#
+# A "torn" problem is reported as "unfinished" when the missing write had not happened yet at the time of
+# BOTH backups. Then no timing gap caused it: the queue message that would have finished it was lost.
+
+rules:
+  - id: order_has_prescription
+    title: Every order's prescription file exists
+    category: torn
+    severity: 4
+    for_each: order
+    must_have: {entity: prescription, where: {order_id: $order_id}}
+
+  - id: completed_order_has_invoice
+    title: Every completed order has an invoice
+    category: torn
+    severity: 3
+    for_each: order
+    when: {status: COMPLETED}
+    must_have: {entity: invoice, where: {order_id: $order_id}}
+
+  - id: invoice_has_order
+    title: Every invoice has an order
+    category: torn
+    severity: 3
+    for_each: invoice
+    once_per: order_id
+    must_have: {entity: order, where: {order_id: $order_id}}
+
+  - id: hot_reading_has_alert
+    title: Every overheating reading has an alert
+    category: torn
+    severity: 5
+    for_each: reading
+    when: {temp_dc: {gt: 80}}
+    must_have: {entity: alert, where: {reading_id: $reading_id}}
+    covers: [{entity: unsafe_box, key: $box_id}]
+
+  - id: alerted_box_is_unsafe
+    title: Every box with an overheating alert is marked unsafe
+    category: torn
+    severity: 5
+    for_each: alert
+    once_per: box_id
+    must_have: {entity: box, where: {box_id: $box_id}, with: {status: UNSAFE}}
+    covers: [{entity: unsafe_box, key: $box_id}]
+
+  - id: processed_once
+    title: No order is processed twice
+    category: torn
+    severity: 3
+    for_each: order
+    at_most: {count: 1, entity: invoice, where: {order_id: $order_id}}
+
+  - id: payment_has_order
+    title: Every successful payment has an order with the same amount
+    category: external
+    severity: 5
+    for_each: payment
+    when: {status: SUCCESS}
+    must_have: {entity: order, where: {order_id: $order_id}, with: {amount: $amount}}
+
+  - id: charged_once
+    title: No order is charged twice
+    category: external
+    severity: 5
+    for_each: payment
+    at_most: {count: 1, entity: capture, where: {order_id: $order_id}}
+
+  - id: paid_order_is_finished
+    title: No paid order is stuck forever
+    category: unfinished
+    severity: 3
+    for_each: order
+    when: {status: PAID}
+    must_have: {entity: order, where: {order_id: $order_id}, with: {status: COMPLETED}}
+    covers: [{entity: invoice, key: $order_id}]
+
+# Records that existed just before the disaster and are gone after the restore.
+# Records already named by a problem above are not counted again.
+lost:
+  - {entity: order, key: order_id, severity: 3, title: Order lost}
+  - {entity: prescription, key: order_id, severity: 2, title: Prescription file lost}
+  - {entity: invoice, key: order_id, severity: 2, title: Invoice lost}
+  - {entity: alert, key: alert_id, severity: 3, title: Overheating alert lost}
+  - {entity: unsafe_box, key: box_id, severity: 4, title: Unsafe mark on a box lost}
+  - {entity: reading, key: reading_id, severity: 1, title: Temperature reading lost}

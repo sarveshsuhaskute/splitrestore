@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+node_modules/
+dashboard/dist/
+build/
+.terraform/
+*.tfstate*
+.env
+var/
+.DS_Store
+extras/cloudsim/target/

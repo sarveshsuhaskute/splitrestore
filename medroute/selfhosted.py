@@ -143,7 +143,7 @@ class SelfHostedBackend:
             for pg in self.pg.values():
                 pg.conn
             self._channel()
-        except (psycopg.Error, pika.exceptions.AMQPError):
+        except Exception:  # also time-outs on an overloaded computer: this must never stop the app from starting
             pass
 
     def publish(self, key, body):

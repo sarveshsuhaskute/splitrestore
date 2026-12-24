@@ -301,28 +301,6 @@ Backups of files, queue and PostgreSQL are encrypted (AES-256-GCM) before they a
 Customers kept writing during the backups, 40 times faster than real time. The fast engine was asked twice: once as if every backup had happened at its start, and once at its end. The prediction for the start was the better one. In some runs it found exactly the same problems as the real restore.
 In the others a few records differed, and the total score differed by a few points out of about 500 to 600 (see the table). These numbers depend on the machine and change a little from run to run.
 
-### E8. Does a slow backup cause more damage?
-
-An earlier version of this report said that the difference would grow with large stores, where a copy takes minutes. **That was a guess, and the experiment shows it was wrong.** Here all three backups start at the same moment under live traffic and are slowed down on purpose. A *snapshot* uses the
-store's own consistent backup. A *naive export* reads the rows page by page, as many home-made scripts do.
-
-<!-- table:e8 -->
-| Deployment | Backup | Runs | Longest backup (s) | Writes meanwhile | Torn problems | Broken rules | Broken rules predicted |
-|---|---|---|---|---|---|---|---|
-| public | snapshot, 1 s | 8 | 1.1 (1.0 to 2.3) | 76 (64 to 106) | 0.0 (0.0 to 0.0) | 47.5 (46.0 to 50.0) | 47.5 (46.0 to 50.2) |
-| public | snapshot, 6 s | 8 | 6.1 (6.0 to 6.2) | 362 (326 to 386) | 0.0 (0.0 to 0.0) | 47.5 (46.0 to 49.0) | 48.0 (46.0 to 49.0) |
-| public | naive export, 6 s | 8 | 6.1 (6.0 to 6.2) | 351 (290 to 390) | 14.0 (12.2 to 15.5) | 52.0 (51.8 to 57.5) | 48.0 (47.8 to 50.2) |
-| private | snapshot, 1 s | 8 | 1.9 (1.1 to 2.4) | 132 (83 to 159) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.2) | 45.5 (42.2 to 48.2) |
-| private | snapshot, 6 s | 8 | 6.1 (6.0 to 6.1) | 404 (362 to 438) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.0) | 45.5 (42.2 to 48.2) |
-| private | naive export, 6 s | 8 | 6.2 (6.1 to 6.2) | 407 (370 to 454) | 34.5 (30.5 to 39.0) | 62.0 (55.0 to 64.2) | 45.5 (42.2 to 48.2) |
-<!-- /table -->
-
-- **A slow snapshot is harmless.** It caused no torn problem in any of the 32 runs, although customers made hundreds of writes meanwhile. Its content is fixed at the start, however long the copy takes.
-- **A naive export of the same length caused torn problems in all 16 runs.** Early pages are older than late pages, so the export contradicts the files and even itself.
-- PostgreSQL suffers more than DynamoDB here. The export reads the tables one after the other, so the late tables are much newer than the early ones.
-
-What matters is therefore not how long a backup takes but whether it shows one moment. A store without consistent snapshots should be paused or read from a frozen copy.
-
 ### E6. Do the conclusions hold in other settings?
 
 20 runs per setting, 100 tests per search.
@@ -371,6 +349,28 @@ The three conclusions hold in all six settings, but their size changes. With equ
 - **Both fixes together remove unfinished work and double charges, but little else.** The score falls from 79.3 to 76.9. Most damage is payments without an order, and no app can remember an order that is in no backup.
 - **The repair step helps most, because it asks somebody who remembers.** The score falls to 54.9, and to 41.6 with the recommended order.
 - **The rules overlook a cost.** If the payment company stores only order number and amount, the score after repair is the same, but about 12 to 15 rebuilt orders per disaster do not say who ordered. This is a warning about rules in general: they find only what they describe.
+
+### E8. Does a slow backup cause more damage?
+
+An earlier version of this report said that the difference would grow with large stores, where a copy takes minutes. **That was a guess, and the experiment shows it was wrong.** Here all three backups start at the same moment under live traffic and are slowed down on purpose. A *snapshot* uses the
+store's own consistent backup. A *naive export* reads the rows page by page, as many home-made scripts do.
+
+<!-- table:e8 -->
+| Deployment | Backup | Runs | Longest backup (s) | Writes meanwhile | Torn problems | Broken rules | Broken rules predicted |
+|---|---|---|---|---|---|---|---|
+| public | snapshot, 1 s | 8 | 1.1 (1.0 to 2.3) | 76 (64 to 106) | 0.0 (0.0 to 0.0) | 47.5 (46.0 to 50.0) | 47.5 (46.0 to 50.2) |
+| public | snapshot, 6 s | 8 | 6.1 (6.0 to 6.2) | 362 (326 to 386) | 0.0 (0.0 to 0.0) | 47.5 (46.0 to 49.0) | 48.0 (46.0 to 49.0) |
+| public | naive export, 6 s | 8 | 6.1 (6.0 to 6.2) | 351 (290 to 390) | 14.0 (12.2 to 15.5) | 52.0 (51.8 to 57.5) | 48.0 (47.8 to 50.2) |
+| private | snapshot, 1 s | 8 | 1.9 (1.1 to 2.4) | 132 (83 to 159) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.2) | 45.5 (42.2 to 48.2) |
+| private | snapshot, 6 s | 8 | 6.1 (6.0 to 6.1) | 404 (362 to 438) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.0) | 45.5 (42.2 to 48.2) |
+| private | naive export, 6 s | 8 | 6.2 (6.1 to 6.2) | 407 (370 to 454) | 34.5 (30.5 to 39.0) | 62.0 (55.0 to 64.2) | 45.5 (42.2 to 48.2) |
+<!-- /table -->
+
+- **A slow snapshot is harmless.** It caused no torn problem in any of the 32 runs, although customers made hundreds of writes meanwhile. Its content is fixed at the start, however long the copy takes.
+- **A naive export of the same length caused torn problems in all 16 runs.** Early pages are older than late pages, so the export contradicts the files and even itself.
+- PostgreSQL suffers more than DynamoDB here. The export reads the tables one after the other, so the late tables are much newer than the early ones.
+
+What matters is therefore not how long a backup takes but whether it shows one moment. A store without consistent snapshots should be paused or read from a frozen copy.
 
 ### E9. Scaling and failover on Kubernetes
 

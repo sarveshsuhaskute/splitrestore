@@ -1,4 +1,4 @@
-| Deployment | Live runs | Same problems as at backup start | Same as at backup end | Records differing from start | Records differing from end | Files backup (s) | Writes during files backup |
-|---|---|---|---|---|---|---|---|
-| public | 6 | 3 | 0 | 0.5 (0.0 to 1.0) | 5.0 (4.2 to 7.2) | 0.23 (0.18 to 0.28) | 27.0 (20.2 to 30.0) |
-| private | 6 | 4 | 2 | 0.0 (0.0 to 1.5) | 1.0 (0.2 to 1.0) | 0.14 (0.13 to 0.15) | 3.5 (2.2 to 6.2) |
+| Deployment | Live runs | Same problems as at backup start | Same as at backup end | Records differing from start | Records differing from end | Largest score difference from start | Real total score | Files backup (s) | Writes during files backup |
+|---|---|---|---|---|---|---|---|---|---|
+| public | 6 | 2 | 0 | 1.0 (0.2 to 1.8) | 5.5 (3.2 to 9.2) | 7 | 1100 (1026 to 1141) | 0.47 (0.42 to 0.70) | 28.0 (24.2 to 36.2) |
+| private | 6 | 2 | 0 | 1.5 (0.2 to 2.8) | 2.5 (1.2 to 3.0) | 6 | 1038 (978 to 1078) | 0.37 (0.33 to 0.40) | 16.5 (10.8 to 23.8) |

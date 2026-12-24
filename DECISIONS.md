@@ -28,3 +28,4 @@
 | 24 | The disaster demo runs traffic 20 times faster than real time | 30 virtual minutes fit into 90 seconds. The backup duration in virtual time is therefore longer than it would be in reality, which makes the live effect easier to see. |
 | 25 | Ports 47100 to 47700, and every wipe checks the identity of the server | During development another project on the same Mac started its own PostgreSQL on port 55432, which this project used at that time. A local address is therefore not proof enough. Our server has the cluster name `splitrestore`, and the emulator must contain MedRoute's function. |
 | 26 | Live experiments use heavy traffic | With small traffic no customer wrote during the short backups, so live mode could not show a difference. |
+| 27 | A test compares the numbers quoted in the documents with `results/summary.json` | The risk model was trained again after the search boundaries were corrected, and three quoted values had changed in the third digit. |

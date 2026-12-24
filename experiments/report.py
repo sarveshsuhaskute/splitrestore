@@ -130,8 +130,8 @@ def e45(d, live):
     ax.legend(loc="lower right")
     save(fig, "e5_recovery")
     if live:
-        table("live", ["Deployment", "Live runs", "Same problems as at backup start", "Same as at backup end", "Records differing from start", "Records differing from end", "Files backup (s)", "Writes during files backup"],
-              [[n, r["runs"], r["same_as_start"], r["same_as_end"], m(r["differences_to_start"]), m(r["differences_to_end"]), m(r["backup_seconds"]["files"], 2),
+        table("live", ["Deployment", "Live runs", "Same problems as at backup start", "Same as at backup end", "Records differing from start", "Records differing from end", "Largest score difference from start", "Real total score", "Files backup (s)", "Writes during files backup"],
+              [[n, r["runs"], r["same_as_start"], r["same_as_end"], m(r["differences_to_start"]), m(r["differences_to_end"]), f"{r['total_error_start']['max']:.0f}", m(r["real_total"], 0), m(r["backup_seconds"]["files"], 2),
                 m(r["writes_meanwhile"]["files"])] for n, r in live.items()])
 
 

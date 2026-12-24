@@ -106,16 +106,16 @@ restore. Training used 60 simulated runs and testing 20 other runs. No run appea
 | train plans | 4800 |
 | test plans | 1600 |
 | r2 total | 0.999 |
-| r2 torn | 0.966 |
-| mean absolute error total | 2.024 |
+| r2 torn | 0.965 |
+| mean absolute error total | 2.062 |
 | median damage total | 76.000 |
 | median rank correlation within run total | 0.997 |
-| median rank correlation within run torn | 0.894 |
+| median rank correlation within run torn | 0.907 |
 | train seeds | [10000, 10059] |
 | test seeds | [20000, 20019] |
 <!-- /table -->
 
-The high R² of the total is less impressive than it looks. Lost data dominates the total and grows directly with backup age. Torn damage is harder to rank within one run (rank correlation 0.89).
+The high R² of the total is less impressive than it looks. Lost data dominates the total and grows directly with backup age. Torn damage is harder to rank within one run (rank correlation 0.91).
 
 ### 4.7 Safer schedule
 504 schedules were compared on 20 tuning runs: six backup orders, three step sizes, seven pause lengths, with and without repair and queue backup. The winner was then tested on 30 other runs. The repair step uses only surviving
@@ -169,24 +169,24 @@ Backing up files first and orders last is the worst order, because the restored 
 <!-- table:e2 -->
 | Runs | Method | 10 tests | 25 tests | 50 tests | 100 tests | End | Runs reaching 95% | Median tests to 95% | Seconds |
 |---|---|---|---|---|---|---|---|---|---|
-| Small runs, torn damage | AI-guided | 78% | 94% | 96% | 99% | 99.8% | 20 of 20 | 22 | 0.28 |
-| Small runs, torn damage | AI ranking only | 78% | 78% | 78% | 80% | 79.6% | 4 of 20 | not reached in most runs | 0.07 |
-| Small runs, torn damage | Guided | 50% | 78% | 91% | 98% | 99.4% | 19 of 20 | 48 | 0.05 |
-| Small runs, torn damage | Random | 45% | 53% | 66% | 73% | 80.4% | 3 of 20 | not reached in most runs | 0.06 |
-| Small runs, total damage | AI-guided | 91% | 100% | 100% | 100% | 100.0% | 20 of 20 | 21 | 0.64 |
-| Small runs, total damage | AI ranking only | 91% | 91% | 91% | 92% | 92.2% | 6 of 20 | not reached in most runs | 0.11 |
-| Small runs, total damage | Guided | 71% | 94% | 99% | 100% | 100.0% | 20 of 20 | 26 | 0.06 |
-| Small runs, total damage | Random | 69% | 76% | 80% | 87% | 89.9% | 6 of 20 | not reached in most runs | 0.06 |
-| Normal runs, torn damage | AI-guided | 83% | 83% | 95% | 97% | 98.9% | 18 of 20 | 50 | 0.70 |
-| Normal runs, torn damage | AI ranking only | 83% | 83% | 83% | 83% | 82.5% | 1 of 20 | not reached in most runs | 0.56 |
-| Normal runs, torn damage | Guided | 34% | 67% | 80% | 86% | 99.4% | 20 of 20 | 107 | 0.52 |
-| Normal runs, torn damage | Random | 39% | 52% | 58% | 70% | 80.8% | 0 of 20 | not reached in most runs | 0.53 |
+| Small runs, torn damage | AI-guided | 78% | 93% | 96% | 99% | 99.8% | 20 of 20 | 22 | 1.06 |
+| Small runs, torn damage | AI ranking only | 78% | 78% | 78% | 80% | 79.6% | 4 of 20 | not reached in most runs | 0.18 |
+| Small runs, torn damage | Guided | 50% | 78% | 91% | 98% | 99.4% | 19 of 20 | 48 | 0.14 |
+| Small runs, torn damage | Random | 45% | 53% | 66% | 73% | 80.4% | 3 of 20 | not reached in most runs | 0.19 |
+| Small runs, total damage | AI-guided | 91% | 100% | 100% | 100% | 100.0% | 20 of 20 | 21 | 2.32 |
+| Small runs, total damage | AI ranking only | 91% | 91% | 91% | 92% | 92.2% | 6 of 20 | not reached in most runs | 0.25 |
+| Small runs, total damage | Guided | 71% | 94% | 99% | 100% | 100.0% | 20 of 20 | 26 | 0.14 |
+| Small runs, total damage | Random | 69% | 76% | 80% | 87% | 89.9% | 6 of 20 | not reached in most runs | 0.15 |
+| Normal runs, torn damage | AI-guided | 83% | 83% | 95% | 97% | 98.9% | 18 of 20 | 50 | 1.57 |
+| Normal runs, torn damage | AI ranking only | 83% | 83% | 83% | 83% | 82.5% | 1 of 20 | not reached in most runs | 1.24 |
+| Normal runs, torn damage | Guided | 34% | 67% | 80% | 86% | 99.4% | 20 of 20 | 107 | 1.16 |
+| Normal runs, torn damage | Random | 39% | 52% | 58% | 70% | 80.8% | 0 of 20 | not reached in most runs | 1.16 |
 <!-- /table -->
 
 - **AI helps when tests are few.** For torn damage on small runs, AI-guided search reached 95 percent of the worst case with 22 tests (median) and guided search with 48. On normal runs it was 50 against 107.
 - **AI does not help when tests are plentiful.** On normal runs guided search ended at 99.4 percent and AI-guided search at 98.9 percent.
 - **The model alone is not enough.** Testing only its highest-ranked plans stopped near 80 percent, about as good as random search in the end.
-- **A plan test is cheap here.** AI-guided search takes longer per run on small logs (0.28 s against 0.05 s). Its advantage matters when a test is expensive, as with the real engine.
+- **A plan test is cheap here.** AI-guided search needs five to eight times as many seconds per run on small logs, although it needs fewer tests. Its advantage matters when a test is expensive, as with the real engine.
 
 ### E3. How much does the recommended plan help?
 
@@ -253,30 +253,32 @@ This agreement has a limit. In this experiment the stores are loaded exactly to 
 <!-- table:e5 -->
 | Step (real seconds) | public | private |
 |---|---|---|
-| Whole recovery | 1.73 (1.61 to 2.20) | 1.44 (1.38 to 1.52) |
-| Restore all stores | 0.02 (0.02 to 0.03) | 0.04 (0.04 to 0.05) |
-| Repair step (only plans with repair) | 0.30 (0.26 to 0.36) | 0.12 (0.11 to 0.14) |
-| Restart the app | 1.39 (1.35 to 1.43) | 1.10 (1.06 to 1.14) |
-| Finish remaining work | 0.21 (0.21 to 0.22) | 0.27 (0.27 to 0.27) |
+| Whole recovery | 2.92 (2.38 to 4.03) | 1.98 (1.80 to 2.45) |
+| Restore all stores | 0.08 (0.06 to 0.10) | 0.16 (0.13 to 0.19) |
+| Repair step (only plans with repair) | 1.93 (1.08 to 3.29) | 0.70 (0.57 to 1.16) |
+| Restart the app | 1.98 (1.85 to 2.47) | 1.33 (1.24 to 1.48) |
+| Finish remaining work | 0.23 (0.22 to 0.24) | 0.34 (0.31 to 0.36) |
 <!-- /table -->
 
 Both versions gave exactly the same damage for the same plan, because they share the business logic and the engine controls the backup points. The recovery times are close, and restarting the app takes most of the time in both.
-Restoring takes only hundredths of a second because the stores are tiny. In a real cloud with large stores, restoring would dominate. Each deployment was measured while the other one was stopped.
+Restoring takes well under a second because the stores are tiny. In a real cloud with large stores, restoring would dominate. Each deployment was measured while the other one was stopped.
 
 **These times were measured on one laptop with an emulator. They do not represent the performance of real AWS.**
 
 ### Live mode: real backups are not instant
 
 <!-- table:live -->
-| Deployment | Live runs | Same problems as at backup start | Same as at backup end | Records differing from start | Records differing from end | Files backup (s) | Writes during files backup |
-|---|---|---|---|---|---|---|---|
-| public | 6 | 3 | 0 | 0.5 (0.0 to 1.0) | 5.0 (4.2 to 7.2) | 0.23 (0.18 to 0.28) | 27.0 (20.2 to 30.0) |
-| private | 6 | 4 | 2 | 0.0 (0.0 to 1.5) | 1.0 (0.2 to 1.0) | 0.14 (0.13 to 0.15) | 3.5 (2.2 to 6.2) |
+| Deployment | Live runs | Same problems as at backup start | Same as at backup end | Records differing from start | Records differing from end | Largest score difference from start | Real total score | Files backup (s) | Writes during files backup |
+|---|---|---|---|---|---|---|---|---|---|
+| public | 6 | 2 | 0 | 1.0 (0.2 to 1.8) | 5.5 (3.2 to 9.2) | 7 | 1100 (1026 to 1141) | 0.47 (0.42 to 0.70) | 28.0 (24.2 to 36.2) |
+| private | 6 | 2 | 0 | 1.5 (0.2 to 2.8) | 2.5 (1.2 to 3.0) | 6 | 1038 (978 to 1078) | 0.37 (0.33 to 0.40) | 16.5 (10.8 to 23.8) |
 <!-- /table -->
 
-With heavy traffic (about 2,500 writes, 40 times faster than real time), customers kept writing during the backups. The prediction for the start of each backup found exactly the same problems in 3 of 6 public runs and 4 of 6 private runs. In the other runs one or two records differed, and the total
-score differed by at most 3 points out of about 1,000. The prediction for the end of the backup was worse. The reason is that the file list is read at the start, so later files are missed, while a file or
-row that is copied late can contain a newer write. The instant-backup assumption is therefore good for these small stores. With large stores, where a copy takes minutes, the difference would grow.
+With heavy traffic (about 2,500 writes, 40 times faster than real time), customers kept writing during the backups. The fast engine was asked twice: once as if every backup had happened at its start, and once at its end.
+The prediction for the start was the better one. In some runs it found exactly the same problems as the real restore. In the others a few records differed, and the total score differed by a few points out of about 1,000 (see the table).
+The reason is that the file list is read at the start, so later files are missed, while a file or row that is copied late can already contain a newer write.
+
+The instant-backup assumption is therefore good, but not exact, for these small stores. With large stores, where a copy takes minutes, the difference would grow. These numbers depend on the machine and change a little from run to run.
 
 ### E6. Do the conclusions hold in other settings?
 

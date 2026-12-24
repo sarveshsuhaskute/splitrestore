@@ -69,7 +69,7 @@ Yes for finding a good result with few tests. With many tests, plain guided sear
 From simulated runs of this project. Inputs are gaps between backups and counts of writes in those gaps. Training uses 60 runs and testing uses 20 other runs, split by seed.
 
 **21. An R² of 0.999 looks too good. Why?**
-Most of the total score is lost data, which grows directly with the age of the backup, so it is easy to predict. The harder part, torn damage, has an R² of 0.966, and the ranking inside one run is weaker (0.89).
+Most of the total score is lost data, which grows directly with the age of the backup, so it is easy to predict. The harder part, torn damage, has an R² of 0.965, and the ranking inside one run is weaker (0.91).
 
 **22. Why not search for the highest total damage?**
 The answer is trivial: back up as early as possible. An old backup always loses more. Torn damage shows the effect of the timing gap.

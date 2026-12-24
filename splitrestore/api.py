@@ -103,7 +103,7 @@ def dep(name):
 def overview():
     with ThreadPoolExecutor(2) as ex:
         a, b = ex.map(lambda n: dep(n).health(), ("public", "private"))
-    return {"public": a, "private": b, "checked_at": time.strftime("%H:%M:%S")}
+    return {"public": a, "private": b, "checked_at": time.time()}
 
 
 # ---------------------------------------------------------------- fast engine
@@ -234,7 +234,7 @@ class Demo:
         self.messages, self.run, self.result = [], None, None
 
     def say(self, text):
-        self.messages.append({"at": time.strftime("%H:%M:%S"), "text": text})
+        self.messages.append({"at": time.time(), "text": text})
 
     def state(self):
         out = {"deployment": self.name, "stage": self.stage, "busy": self.busy, "error": self.error,
@@ -327,7 +327,7 @@ def _demo_report(name):
         raise HTTPException(404, "Finish the disaster demo on this deployment first")
     r = d.run
     items = Explainer(r.log, r.engine.truth).explain_all(r.real)
-    return incident.build(r.log, r.real, items, d.result["sla"], name, r.times)
+    return incident.build(r.log, r.real, items, d.result["sla"], f"{name} deployment", r.times)
 
 
 def _reply(report, fmt):
@@ -348,7 +348,7 @@ def incident_fast(body: EvaluateIn, format: str = "json"):
     plan = BackupPlan(**body.plan.model_dump())
     out = fe.evaluate(plan)
     items = Explainer(fe.log, fe.truth).explain_all(out)
-    return _reply(incident.build(fe.log, out, items, sla.measure(fe.log, plan), "simulated (fast engine)"), format)
+    return _reply(incident.build(fe.log, out, items, sla.measure(fe.log, plan), "simulated run (fast engine)"), format)
 
 
 # ---------------------------------------------------------------- dashboard files

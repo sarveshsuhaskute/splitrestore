@@ -4,4 +4,4 @@ COPY pom.xml .
 RUN mvn -q -B dependency:copy-dependencies -DoutputDirectory=/sim/lib
 COPY src ./src
 RUN mkdir classes && javac -cp "lib/*" -d classes src/main/java/splitrestore/*.java
-CMD ["java", "-cp", "classes:lib/*", "splitrestore.RecoverySimulation"]
+CMD ["timeout", "60", "java", "-cp", "classes:lib/*", "splitrestore.RecoverySimulation"]

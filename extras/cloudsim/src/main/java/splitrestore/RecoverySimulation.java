@@ -59,10 +59,10 @@ public final class RecoverySimulation {
             Vm vm = new VmSimple(mips, 1);
             vm.setRam(1024).setBw(1000).setSize(10_000);
             vm.setCloudletScheduler(new CloudletSchedulerSpaceShared());
-            vm.setStartupDelay(BOOT_S);
             vms.add(vm);
         }
-        broker.submitVmList(vms);
+        // setStartupDelay never returns in CloudSim Plus 8.5.7, so the VMs simply arrive when they have booted.
+        broker.submitVmList(vms, BOOT_S);
         int[] left = {PARTS};
         double[] end = {0};
         for (int i = 0; i < PARTS; i++) {
@@ -76,6 +76,7 @@ public final class RecoverySimulation {
             });
             broker.submitCloudletList(List.of(part), vms.get(i % n));
         }
+        sim.terminateAt(100_000);
         sim.start();
         if (end[0] == 0) throw new IllegalStateException("The simulation ended before the final check");
         return end[0];

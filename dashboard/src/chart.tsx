@@ -83,11 +83,11 @@ export function LineChart({ series, xLabel, yLabel, title, height = 300, digits 
 }
 
 /** Horizontal bars for one measure, each with its own value and an optional middle-half range. */
-export function Bars({ title, rows, unit = '', digits = 1 }: {
-  title: string; unit?: string; digits?: number
+export function Bars({ title, rows, unit = '', digits = 1, scale }: {
+  title: string; unit?: string; digits?: number; scale?: number // same scale for charts that are compared side by side
   rows: { name: string; value: number; q1?: number; q3?: number; note?: string; strong?: boolean }[]
 }) {
-  const max = Math.max(...rows.map((r) => Math.max(r.value, r.q3 ?? 0)), 1e-9)
+  const max = scale ?? Math.max(...rows.map((r) => Math.max(r.value, r.q3 ?? 0)), 1e-9)
   return (
     <figure className="chart bars">
       <figcaption>{title}</figcaption>

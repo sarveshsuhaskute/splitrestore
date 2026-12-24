@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { api, num, useApi, type Health, type Outcome, type Sla } from '../api'
+import { api, num, useApi, wall, type Health, type Outcome, type Sla } from '../api'
 import type { Shared } from '../App'
 import { DamageBar, Empty, ErrorBox, Loading, Problems, SlaBox, Status, cap } from '../ui'
 
 interface State {
-  stage: string; busy: string | null; error: string | null; messages: { at: string; text: string }[]
+  stage: string; busy: string | null; error: string | null; messages: { at: number; text: string }[]
   sent?: number; requests?: number; traffic_running?: boolean; request_errors?: number; clock?: string | null
   result: (Outcome & { sla: Sla; control_run_problems: number; comparison: { same_findings_as_start: boolean; same_findings_as_end: boolean; backups: Record<string, { seconds: number; writes_meanwhile: number }> } }) | null
 }
@@ -52,7 +52,7 @@ export function Demo({ go }: Shared) {
             {s.requests !== undefined && <p>{num(s.sent!)} of {num(s.requests)} requests served{s.clock && `, app clock ${s.clock}`}{s.request_errors ? `, ${s.request_errors} failed` : ''}</p>}
             {s.stage === 'traffic' && !s.busy && s.sent! < 150 && <p className="dim">Let about 150 requests pass before the backup, so that there is something to lose.</p>}
             {s.stage === 'backed_up' && !s.busy && <p className="dim">Traffic continues after the backup. Wait a few seconds, then wipe.</p>}
-            {s.messages.length ? <ul className="log">{[...s.messages].reverse().map((m, i) => <li key={s.messages.length - i}><time>{m.at}</time>{m.text}</li>)}</ul>
+            {s.messages.length ? <ul className="log">{[...s.messages].reverse().map((m, i) => <li key={s.messages.length - i}><time>{wall(m.at)}</time>{m.text}</li>)}</ul>
               : <Empty title="Nothing has happened yet">Press "Start traffic".</Empty>}
           </section>
           <section className="panel">

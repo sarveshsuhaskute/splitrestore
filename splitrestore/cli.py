@@ -36,7 +36,7 @@ def disaster(a):
     r = run_live(d, a.seed, "normal", a.speed, repair=a.repair)
     print("After the restore: " + ", ".join(f"{s} {'UP' if h['ok'] else 'DOWN'}" for s, h in d.health().items()))
     items = Explainer(r.log, r.engine.truth).explain_all(r.real)
-    rep = build(r.log, r.real, items, measure(r.log, r.plan, r.times["recovery"]), a.deployment, r.times)
+    rep = build(r.log, r.real, items, measure(r.log, r.plan, r.times["recovery"]), f"{a.deployment} deployment", r.times)
     print(rep["summary"])
     for x in [x for x in items if not x["rule"].startswith("lost_")][:8]:
         print(f"  [{x['category']}] {x['customer']}: {x['what']} {x['why']}")

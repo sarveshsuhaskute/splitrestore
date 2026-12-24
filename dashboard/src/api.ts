@@ -74,3 +74,5 @@ export const clock = (ms: number, seconds = true) => {
   return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}${seconds ? ':' + p(s % 60) : ''}`
 }
 export const num = (n: number, digits = 0) => n.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits })
+/** Seconds since 1970 as local wall-clock time. */
+export const wall = (s: number) => new Date(s * 1000).toLocaleTimeString('en-GB')

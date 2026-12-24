@@ -51,7 +51,7 @@ def build(log, outcome, explained, sla, deployment, times=None, marks=None) -> d
     causes = Counter(x["why"] for x in explained if not x["rule"].startswith("lost_"))
     passed = not d.broken_rules and sla["rpo"]["pass"] and sla["rto"]["pass"] is not False
     return {
-        "title": f"Restore test of the {deployment} deployment", "deployment": deployment,
+        "title": f"Restore test: {deployment}", "deployment": deployment,
         "seed": log.meta.get("seed"), "result": "PASS" if passed else "FAIL",
         "summary": f"{d.count} problems with a total damage score of {d.total}. "
                    f"{len(affected)} customers' orders are contradictory, wrongly charged, stuck or incomplete. "

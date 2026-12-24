@@ -10,12 +10,12 @@ import matplotlib.pyplot as plt
 from splitrestore.config import ROOT
 from splitrestore.model import PATH as MODEL_PATH
 
-from .common import PARTS
+from .common import PARTS, read_csv, spread
 
 CHARTS, TABLES = ROOT / "results" / "charts", ROOT / "results" / "tables"
 BLUE, ORANGE, AQUA, YELLOW, INK, DIM, GRID = "#257de0", "#f47230", "#00b894", "#f2a600", "#191919", "#666666", "#e3e6ea"
 METHOD = {"random": ("Random", YELLOW), "guided": ("Guided", BLUE), "ai": ("AI-guided", ORANGE), "ai_rank_only": ("AI ranking only", AQUA)}
-STEP = {"recovery": "Whole recovery", "restore": "Restore all stores", "repair": "Repair step", "restart": "Restart the app",
+STEP = {"recovery": "Whole recovery", "restore": "Restore all stores", "repair": "Repair step (only plans with repair)", "restart": "Restart the app",
         "finish_work": "Finish remaining work"}
 
 plt.rcParams.update({"font.size": 11, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#b8bfc7",
@@ -158,6 +158,8 @@ def main():
     out = {k: parts[k] for k in ("e1", "e2", "e3", "e6") if k in parts}
     out["e4"] = {n: parts[f"e4_{n}"] for n in ("public", "private") if f"e4_{n}" in parts}
     out["live"] = {n: parts[f"live_{n}"] for n in ("public", "private") if f"live_{n}" in parts}
+    for n, part in out["e4"].items():  # the repair step has a duration only in plans that use it
+        part["seconds"]["repair"] = spread([r["s_repair"] for r in read_csv(f"e4_{n}") if r["repair"]])
     metrics = MODEL_PATH.with_suffix(".json")
     if metrics.exists():
         out["model"] = json.loads(metrics.read_text())

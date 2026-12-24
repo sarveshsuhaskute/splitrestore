@@ -241,7 +241,10 @@ These are means for the alphabetical order. A pause works only if it lasts until
 | private | 40 | 20 | 40 | 100% |
 <!-- /table -->
 
-{{E4_TEXT}}
+Each of the 20 seeds was run with two plans per deployment. The first plan is random. The second also uses a queue backup, a repair step or a write pause. After every
+restore, all records in all stores were compared, not only the scores. **No disagreement was found.** Earlier runs during development also agreed. The problems found on the way concerned speed, start-up order and clocks, not different results. They are listed in [DECISIONS.md](../DECISIONS.md).
+
+This agreement has a limit. In this experiment the stores are loaded exactly to the chosen point and then backed up, so the backup really is an instant copy. Live mode drops this assumption.
 
 ### E5. Public against private
 
@@ -250,14 +253,15 @@ These are means for the alphabetical order. A pause works only if it lasts until
 <!-- table:e5 -->
 | Step (real seconds) | public | private |
 |---|---|---|
-| Whole recovery | 5.19 (2.05 to 6.85) | 4.42 (2.19 to 5.49) |
-| Restore all stores | 0.04 (0.03 to 0.06) | 0.21 (0.10 to 0.27) |
-| Repair step | 0.00 (0.00 to 0.28) | 0.00 (0.00 to 0.31) |
-| Restart the app | 4.39 (1.49 to 5.91) | 3.43 (1.51 to 4.59) |
-| Finish remaining work | 0.24 (0.22 to 0.30) | 0.45 (0.29 to 0.53) |
+| Whole recovery | 1.73 (1.61 to 2.20) | 1.44 (1.38 to 1.52) |
+| Restore all stores | 0.02 (0.02 to 0.03) | 0.04 (0.04 to 0.05) |
+| Repair step (only plans with repair) | 0.30 (0.26 to 0.36) | 0.12 (0.11 to 0.14) |
+| Restart the app | 1.39 (1.35 to 1.43) | 1.10 (1.06 to 1.14) |
+| Finish remaining work | 0.21 (0.21 to 0.22) | 0.27 (0.27 to 0.27) |
 <!-- /table -->
 
-{{E5_TEXT}}
+Both versions gave exactly the same damage for the same plan, because they share the business logic and the engine controls the backup points. The recovery times are close, and restarting the app takes most of the time in both.
+Restoring takes only hundredths of a second because the stores are tiny. In a real cloud with large stores, restoring would dominate. Each deployment was measured while the other one was stopped.
 
 **These times were measured on one laptop with an emulator. They do not represent the performance of real AWS.**
 
@@ -266,10 +270,13 @@ These are means for the alphabetical order. A pause works only if it lasts until
 <!-- table:live -->
 | Deployment | Live runs | Same problems as at backup start | Same as at backup end | Records differing from start | Records differing from end | Files backup (s) | Writes during files backup |
 |---|---|---|---|---|---|---|---|
-| public | 6 | 6 | 6 | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 0.01 (0.01 to 0.02) | 0.0 (0.0 to 0.0) |
+| public | 6 | 3 | 0 | 0.5 (0.0 to 1.0) | 5.0 (4.2 to 7.2) | 0.23 (0.18 to 0.28) | 27.0 (20.2 to 30.0) |
+| private | 6 | 4 | 2 | 0.0 (0.0 to 1.5) | 1.0 (0.2 to 1.0) | 0.14 (0.13 to 0.15) | 3.5 (2.2 to 6.2) |
 <!-- /table -->
 
-{{LIVE_TEXT}}
+With heavy traffic (about 2,500 writes, 40 times faster than real time), customers kept writing during the backups. The prediction for the start of each backup found exactly the same problems in 3 of 6 public runs and 4 of 6 private runs. In the other runs one or two records differed, and the total
+score differed by at most 3 points out of about 1,000. The prediction for the end of the backup was worse. The reason is that the file list is read at the start, so later files are missed, while a file or
+row that is copied late can contain a newer write. The instant-backup assumption is therefore good for these small stores. With large stores, where a copy takes minutes, the difference would grow.
 
 ### E6. Do the conclusions hold in other settings?
 
@@ -303,8 +310,8 @@ The three conclusions hold in all six settings, but their size changes. With equ
 
 ## 7. Extras
 
-- **CloudSim Plus** ([code](../extras/cloudsim/src/main/java/splitrestore/RecoverySimulation.java)): {{CLOUDSIM_TEXT}}
-- **Linux VM snapshot** ([guide](../extras/vm-snapshot/README.md)): {{VM_TEXT}}
+- **CloudSim Plus** ([code](../extras/cloudsim/src/main/java/splitrestore/RecoverySimulation.java)): with assumed values (200 GB of backups, 100 MB/s per VM, 1,000 MB/s for the whole backup storage, 60 s to start a VM, 60 s for a final check), recovery takes 36.5 minutes with 1 VM and 5.5 minutes with 10 VMs. More VMs bring nothing, because the backup storage is then the bottleneck, but 32 VMs use three times as many VM hours. The results differ from the same model written as a formula by less than 5 percent. [Chart](../results/extras/cloudsim.png), [numbers](../results/extras/cloudsim.csv).
+- **Linux VM snapshot** ([guide](../extras/vm-snapshot/README.md)): run once on this Mac with Lima. A Debian ARM64 VM was cloned, its data destroyed and the clone restored in 11.8 s with an identical checksum. Both folders came back at the same instant, and the order written after the snapshot was lost, as expected. [Output](../results/extras/vm_snapshot.txt).
 - **OpenStack**: a [mapping](OPENSTACK_MAP.md) only. OpenStack was not installed.
 - **Real AWS**: a [guide](AWS_DEPLOYMENT_GUIDE.md) only. Nothing was deployed.
 

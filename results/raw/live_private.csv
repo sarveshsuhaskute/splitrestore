@@ -1,0 +1,7 @@
+deployment,seed,events,request_errors,same_as_start,same_as_end,differences_to_start,differences_to_end,recording_differences,recovery_s,real_total,real_torn,real_lost,real_external,real_unfinished,fast_at_backup_start_total,fast_at_backup_start_torn,fast_at_backup_start_lost,fast_at_backup_start_external,fast_at_backup_start_unfinished,fast_at_backup_end_total,fast_at_backup_end_torn,fast_at_backup_end_lost,fast_at_backup_end_external,fast_at_backup_end_unfinished
+private,3500,2492,0,False,False,2,1,0,1.7446,944,9,533,45,1,946,8,535,46,0,940,8,533,45,1
+private,3501,2502,0,True,True,0,0,0,1.5489,1030,9,570,48,0,1030,9,570,48,0,1030,9,570,48,0
+private,3502,2546,0,True,False,0,1,0,1.4744,1178,15,671,57,0,1178,15,671,57,0,1177,15,670,57,0
+private,3503,2480,0,True,False,0,1,0,1.5101,964,12,537,44,0,964,12,537,44,0,960,11,537,44,0
+private,3504,2597,0,True,True,0,0,0,1.537,1089,10,611,55,0,1089,10,611,55,0,1089,10,611,55,0
+private,3505,2389,0,False,False,2,3,0,2.1661,1051,13,603,47,0,1053,13,605,47,0,1045,11,601,47,1

@@ -51,7 +51,7 @@
 ## 9. Two deployments, honest limits
 - Public style: Lambda, DynamoDB, S3, SQS on a local emulator
 - Private style: PostgreSQL, SeaweedFS, RabbitMQ, containers
-- {{E4_LINE}}
+- Fast and real engine agree on all 80 plans, record for record
 - Local seconds are not AWS seconds. One app, simulated traffic, simulated customers
 
 ## 10. What to remember

@@ -1,7 +1,7 @@
-import { useApi, type Health } from '../api'
+import { useApi, wall, type Health } from '../api'
 import { ErrorBox, Loading, Status, cap } from '../ui'
 
-type Data = Record<'public' | 'private', Record<string, Health>> & { checked_at: string }
+type Data = Record<'public' | 'private', Record<string, Health>> & { checked_at: number }
 
 function Architecture() {
   const box = (x: number, y: number, w: number, t: string, s: string, c = '') => (
@@ -44,7 +44,7 @@ export function Overview() {
       {error && <ErrorBox message={error} retry={reload} />}
       {!data && loading && <Loading what="the status of both deployments" />}
       {data && <><div className="two"><Stores name="public" stores={data.public} /><Stores name="private" stores={data.private} /></div>
-        <p className="dim">Checked at {data.checked_at}. "Up" only means that a store answers. It says nothing about whether its data is correct.</p></>}
+        <p className="dim">Checked at {wall(data.checked_at)}. "Up" only means that a store answers. It says nothing about whether its data is correct.</p></>}
     </>
   )
 }

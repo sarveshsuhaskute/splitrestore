@@ -6,12 +6,13 @@ interface Real { runs: number; agree: number; seeds: number; seconds: Record<str
 interface Live { runs: number; same_as_start: number; same_as_end: number; same_as_either: number; differences_to_start: Spread; differences_to_end: Spread; backup_seconds: Record<string, Spread>; writes_meanwhile: Record<string, Spread>; total_error_start: Spread }
 interface Results { e4?: Partial<Record<'public' | 'private', Real>>; live?: Partial<Record<'public' | 'private', Live>> }
 const DEPS = ['public', 'private'] as const
-const STEPS = [['recovery', 'Whole recovery'], ['restore', 'Restore all stores'], ['repair', 'Repair step'], ['restart', 'Restart the app'], ['finish_work', 'Finish remaining work']] as const
+const STEPS = [['recovery', 'Whole recovery'], ['restore', 'Restore all stores'], ['repair', 'Repair step (if used)'], ['restart', 'Restart the app'], ['finish_work', 'Finish remaining work']] as const
 const range = (s: Spread, d = 1) => `${num(s.median, d)} (${num(s.q1, d)} to ${num(s.q3, d)})`
 
 export function Comparison() {
   const { data, error, loading, reload } = useApi<Results>('/results')
   const e4 = data?.e4
+  const longest = e4 && Math.max(...DEPS.map((d) => e4[d]?.seconds.recovery.median ?? 0))
   return (
     <>
       <h1>Public vs private</h1>
@@ -27,7 +28,7 @@ export function Comparison() {
         </section>
         <section className="panel">
           <h2>Recovery time on this machine</h2>
-          <div className="two">{DEPS.map((d) => { const r = e4[d]; return r && <Bars key={d} unit=" s" title={`${d} (median of ${r.runs})`} rows={STEPS.map(([k, name]) => ({ name, value: r.seconds[k].median, q1: r.seconds[k].q1, q3: r.seconds[k].q3, strong: k === 'recovery' }))} /> })}</div>
+          <div className="two">{DEPS.map((d) => { const r = e4[d]; return r && <Bars key={d} unit=" s" digits={2} scale={longest} title={`${d} (median of ${r.runs})`} rows={STEPS.map(([k, name]) => ({ name, value: r.seconds[k].median, q1: r.seconds[k].q1, q3: r.seconds[k].q3, strong: k === 'recovery' }))} /> })}</div>
           <table><thead><tr><th>Step (seconds)</th>{DEPS.map((d) => <th key={d}>{d}, median (middle half)</th>)}</tr></thead>
             <tbody>{STEPS.map(([k, name]) => <tr key={k}><td>{name}</td>{DEPS.map((d) => <td key={d}>{e4[d] ? range(e4[d]!.seconds[k], 2) : 'not run'}</td>)}</tr>)}</tbody></table>
         </section>

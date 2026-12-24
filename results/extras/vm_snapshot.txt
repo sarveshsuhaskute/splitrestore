@@ -1,0 +1,9 @@
+Machine: arm64, limactl version 2.2.0
+1. Linux VM created and started in 74.9 s: Linux aarch64
+2. 200 orders and 200 files written: 2f0a504cc9b7cc84fe7c36b584f905ab3aa02b87a28e13130261b0cd43eeec8c
+3. Snapshot (stop, then copy-on-write clone of the disk) in 1.7 s
+4. One more order written, then the data was destroyed: 0 folders left
+5. Restored from the snapshot in 11.8 s: 2f0a504cc9b7cc84fe7c36b584f905ab3aa02b87a28e13130261b0cd43eeec8c
+6. Order 201 after the restore: missing, it was written after the snapshot
+7. Orders: 200, files: 200. Both stores come back at the same instant, so there is no TORN damage. The late order is LOST.
+RESULT: PASS

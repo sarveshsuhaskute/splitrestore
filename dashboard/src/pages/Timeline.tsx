@@ -44,7 +44,7 @@ function Lanes({ log, plan, onMove }: { log: Log; plan: Plan; onMove: (s: Store 
             <line y1={12} y2={42} /><rect x={-38} y={-1 + 0} width={76} height={20} rx={4} transform="translate(0,1)" /><text y={15} textAnchor="middle">{clock(plan[s]!)}</text>
           </g>
         ))}
-        {marks.map((t) => <text key={t} x={X(t)} y={lanes.length * H + 18} textAnchor="middle">{clock(t, false)}</text>)}
+        {marks.filter((_, i) => width > 600 || i % 3 === 0).map((t) => <text key={t} x={X(t)} y={lanes.length * H + 18} textAnchor="middle">{clock(t, false)}</text>)}
       </svg>
     </div>
   )

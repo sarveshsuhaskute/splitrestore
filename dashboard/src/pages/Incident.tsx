@@ -47,11 +47,11 @@ export function Incident({ run, plan, go }: Shared) {
         <p>{r.summary}</p>
         <SlaBox sla={r.sla} />
         <h2>Timeline</h2><table><tbody>{r.timeline.map((t, i) => <tr key={i}><td style={{ width: '6rem' }}>{t.time}</td><td>{t.text}</td></tr>)}</tbody></table>
-        <br /><h2>Impact</h2><DamageBar scores={r.scores} counts={r.counts} />
+        <h2>Impact</h2><DamageBar scores={r.scores} counts={r.counts} />
         <h2>Recommended action</h2><ol>{r.actions.map((a) => <li key={a}>{a}</li>)}</ol>
-        <br /><h2>Cause</h2>{r.causes.length ? <ul className="plain">{r.causes.map((c) => <li key={c.text}>{c.text} <span className="dim">({c.problems} problems)</span></li>)}</ul> : <p>No broken rule was found.</p>}
-        {r.repairs.length > 0 && <><br /><h2>Repairs made</h2><ul className="plain">{r.repairs.map((x) => <li key={x}>{x}</li>)}</ul></>}
-        {r.affected.length > 0 && <><br /><h2>Affected customers ({r.affected.length} orders)</h2>
+        <h2>Cause</h2>{r.causes.length ? <ul className="plain">{r.causes.map((c) => <li key={c.text}>{c.text} <span className="dim">({c.problems} problems)</span></li>)}</ul> : <p>No broken rule was found.</p>}
+        {r.repairs.length > 0 && <><h2>Repairs made</h2><ul className="plain">{r.repairs.map((x) => <li key={x}>{x}</li>)}</ul></>}
+        {r.affected.length > 0 && <><h2>Affected customers ({r.affected.length} orders)</h2>
           <table><tbody>{r.affected.map((a) => <tr key={a.order_id}><td style={{ width: '11rem' }}><b>{a.customer}</b><br /><small>{a.order_id}</small></td>
             <td>{a.problems.map((p, i) => <p key={i}>{p.what} <span className="dim">{cap(p.category)}, severity {p.severity}. {p.why}</span></p>)}</td></tr>)}</tbody></table></>}
         <p className="dim"><br />{r.note}</p>

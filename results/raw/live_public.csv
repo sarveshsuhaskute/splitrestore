@@ -1,7 +1,7 @@
 deployment,seed,events,request_errors,same_as_start,same_as_end,differences_to_start,differences_to_end,recording_differences,recovery_s,real_total,real_torn,real_lost,real_external,real_unfinished,fast_at_backup_start_total,fast_at_backup_start_torn,fast_at_backup_start_lost,fast_at_backup_start_external,fast_at_backup_start_unfinished,fast_at_backup_end_total,fast_at_backup_end_torn,fast_at_backup_end_lost,fast_at_backup_end_external,fast_at_backup_end_unfinished
-public,3500,151,0,True,True,0,0,0,2.7702,40,2,18,2,0,40,2,18,2,0,40,2,18,2,0
-public,3501,197,0,True,True,0,0,0,2.8004,125,0,45,9,0,125,0,45,9,0,125,0,45,9,0
-public,3502,169,0,True,True,0,0,0,2.7926,57,4,26,1,0,57,4,26,1,0,57,4,26,1,0
-public,3503,143,0,True,True,0,0,0,2.8142,68,4,29,3,1,68,4,29,3,1,68,4,29,3,1
-public,3504,193,0,True,True,0,0,0,2.7864,67,0,26,4,0,67,0,26,4,0,67,0,26,4,0
-public,3505,177,0,True,True,0,0,0,2.847,134,2,50,8,0,134,2,50,8,0,134,2,50,8,0
+public,3500,2492,0,True,False,0,4,0,3.8185,967,11,538,46,0,967,11,538,46,0,954,7,538,46,0
+public,3501,2502,0,True,False,0,5,0,4.0623,1049,14,571,48,0,1049,14,571,48,0,1034,9,571,48,0
+public,3502,2546,0,True,False,0,5,0,3.8246,1213,19,673,57,5,1213,19,673,57,5,1200,15,672,57,5
+public,3503,2480,0,False,False,2,8,0,3.8539,1013,10,556,49,0,1015,10,558,49,0,995,6,552,49,0
+public,3504,2597,0,False,False,1,2,0,4.9711,1100,8,613,56,3,1103,9,613,56,3,1094,6,613,56,3
+public,3505,2389,0,False,False,1,8,0,4.0763,1081,13,605,47,8,1082,13,606,47,8,1066,9,600,47,9

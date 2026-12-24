@@ -1,0 +1,318 @@
+# SplitRestore: testing whether a cloud app is still correct after a disaster
+
+Sarvesh Suhas Kute, BCSE408L Cloud Computing, VIT
+
+## Abstract
+
+Cloud apps keep data in several stores that are backed up at slightly different times. After a disaster, each store can be restored successfully while the
+stores contradict each other. SplitRestore measures this damage. It records every write of a demo app, rebuilds the state that any combination of backup times
+would restore, lets the app finish its remaining work, and checks nine correctness rules. A fast in-memory engine tests a plan in about one millisecond. A real
+engine confirms results with real backups, wipes and restores on two deployments: AWS-style services on a local emulator, and self-hosted open-source services.
+Damage from timing gaps grew from zero without a gap to a median score of 31.7 with a five-minute gap. A search guided by a small machine-learning model
+reached 95 percent of the worst case with a median of 22 tests, against 48 for guided local search. A recommended schedule with a repair step cut the damage from broken rules by
+half on 30 unseen runs. Backing up all stores at the same instant removed contradictions between stores but did not reduce the damage from broken rules overall.
+
+## 1. Problem
+
+A monitoring system asks: does the service answer? A customer asks: is my order correct? After a disaster these can have different answers.
+
+MedRoute, the demo app, delivers medicine. If the orders database is restored from 10:41 and the sensor database from 10:44, a box that overheated at 10:42 has an alert
+in one store and is marked safe in the other. Both services run. The medicine may be spoiled.
+
+The project asks three questions. How much damage does a timing gap cause? Which timing is the worst? Which schedule is safer, and by how much?
+
+**Out of scope:** app versions and releases, attacks and key theft, cost dashboards.
+
+## 2. Related work
+
+Every source below was opened on 24 December 2026.
+
+| Source | What was read | Main point | What this project adds |
+|---|---|---|---|
+| G. Pardon, C. Pautasso, O. Zimmermann, "Consistent Disaster Recovery for Microservices: the BAC Theorem", *IEEE Cloud Computing* 5(1), 49-59, 2018, [doi:10.1109/MCC.2018.011791714](https://doi.org/10.1109/MCC.2018.011791714) | **Abstract and bibliographic record only.** The full text is behind a paywall | When a whole microservice app is backed up, designers can have only two of three: backup, availability and consistency. They must plan for broken links, orphan state and missing state | Measures how much of this damage a concrete timing causes, instead of describing the trade-off in general |
+| M. Manouvrier, C. Pautasso, M. Rukoz, "Microservice Disaster Crash Recovery: A Weak Global Referential Integrity Management", ICCS 2020, [doi:10.1007/978-3-030-50417-5_36](https://doi.org/10.1007/978-3-030-50417-5_36), [open copy](https://pmc.ncbi.nlm.nih.gov/articles/PMC7302836/) | Full text (abstract, related work, conclusion in detail) | Services keep cached copies of the records they refer to. After one service crashes, its old backup is merged with newer copies from the others | Here all stores are lost together, so no cached copy survives. The surviving witness is an external payment ledger. Timing, queues and double charges are included |
+| P. Eberlein, V. Driesen (SAP SE), "Consistent restore across microservice persistencies", US patent 12,423,185 B2, granted 23 September 2025, [Google Patents](https://patents.google.com/patent/US12423185B2/en) | Abstract, summary and first claims | After a disruptive event, record identifiers are matched across the tables of apps and microservices, and records are deleted or regenerated until they agree | That method repairs data after a restore. This project measures damage for chosen timings before a disaster happens, searches for the worst one, and compares schedules on unseen runs |
+| AWS, "Restore testing", *AWS Backup Developer Guide*, [documentation](https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html) | The page | Runs restore jobs on a schedule, measures their duration, and offers an optional validation step that the customer supplies | Supplies such a validation for one app: rules that cover several stores, with explanations |
+
+No source listed for this project remained unopened, but the BAC paper was not read in full.
+
+This project does not claim to be the first to study the problem. Its contribution is a working combination: event-log replay of any backup timing, a separation of
+timing damage from lost data and lost messages, a search for the worst timing, and a test of the recommended schedule on separate runs.
+
+## 3. Architecture
+
+```
+customers, sensors --> app API --> orders, files, sensors, queue --> order worker
+                          |              |                             |
+                          v              v                             v
+                   payment company    backups                   payment company
+                   (never wiped)      (one time per store)
+```
+
+| Role | Public style | Private style |
+|---|---|---|
+| Orders, box status, sensor readings, alerts | DynamoDB | PostgreSQL |
+| Prescriptions, invoices | S3 | SeaweedFS |
+| Queue | SQS | RabbitMQ |
+| App | Lambda (ARM64 containers) | API container and two worker containers |
+| Payment ledger | Separate service with its own volume | The same |
+
+Both versions run the same business logic from [handlers.py](../medroute/handlers.py). The simulator and the fast engine run it too, so an engine
+disagreement cannot come from two different versions of the logic. All AWS services run on the Floci emulator. A smoke test
+([smoke_emulator.py](../scripts/smoke_emulator.py)) proved each one before it was used.
+
+## 4. Method
+
+### 4.1 Event log
+Every committed write has a sequence number, virtual time, store, key, operation, value and the write that caused it. Traffic comes from a seeded generator with a
+virtual clock. The same seed always gives the same log.
+
+### 4.2 Backup plan
+A plan gives orders, files and sensors one backup time each. The queue is normally not backed up. A plan can include a write pause, a queue backup and a repair step.
+
+### 4.3 What counts as damage
+The restored app first finishes all remaining work. Only then are the rules in [rules.yaml](../config/rules.yaml) checked. A run without a disaster is checked in the same way and must report zero.
+
+| Category | Meaning | How it is recognised |
+|---|---|---|
+| TORN | Two restored stores contradict each other | The missing write happened before one of the two backups |
+| UNFINISHED | Work can never end | The missing write came after both backups, and the queue message that would have caused it is gone |
+| EXTERNAL | The app disagrees with the payment company | A rule about the ledger is broken |
+| LOST | Data written after the backup is missing | The record existed before the disaster and no other problem already names it |
+
+Each rule has a severity from 1 to 5. The damage score is the severity-weighted count. Raw counts are always shown with it.
+
+**Broken-rule score.** Schedules are compared by the score of all broken rules, whatever their category. Records that are simply gone are left out, because they depend on
+the age of the backup and not on the schedule. An earlier version of this measure used only torn, external and unfinished damage. It gave the recommended plan a perfect zero, because orders that were
+rebuilt without a prescription were labelled LOST. The measure was changed because it flattered the result.
+
+### 4.4 Two engines and a live mode
+The **fast engine** rebuilds the restored state from the log in memory. The **real engine** loads the running stores to the chosen points, takes real backups, wipes everything, restores, restarts the app and
+checks it. It then compares every record in every store with the fast engine. **Live mode** sends the traffic to the running app and takes the backups meanwhile.
+
+### 4.5 Search
+Damage changes only when something is written, so only event boundaries are tested. The first and last backup may be at most three minutes apart. Four methods are compared: exhaustive (small runs only), random,
+guided local search with restarts, and AI-guided. Every method may test the same number of plans. The default goal is torn damage. For total damage the worst plan is trivial: back up as early as possible, because an old backup loses more.
+
+### 4.6 Risk model
+Four gradient-boosting models (scikit-learn) predict the score of each category from 23 numbers, such as the gap between two backups and the number of orders written inside it. Computing them needs no
+restore. Training used 60 simulated runs and testing 20 other runs. No run appears in both.
+
+<!-- table:model -->
+| Measure | Value |
+|---|---|
+| train runs | 60 |
+| test runs | 20 |
+| train plans | 4800 |
+| test plans | 1600 |
+| r2 total | 0.999 |
+| r2 torn | 0.966 |
+| mean absolute error total | 2.024 |
+| median damage total | 76.000 |
+| median rank correlation within run total | 0.997 |
+| median rank correlation within run torn | 0.894 |
+| train seeds | [10000, 10059] |
+| test seeds | [20000, 20019] |
+<!-- /table -->
+
+The high R² of the total is less impressive than it looks. Lost data dominates the total and grows directly with backup age. Torn damage is harder to rank within one run (rank correlation 0.89).
+
+### 4.7 Safer schedule
+504 schedules were compared on 20 tuning runs: six backup orders, three step sizes, seven pause lengths, with and without repair and queue backup. The winner was then tested on 30 other runs. The repair step uses only surviving
+records. It rebuilds missing orders from the ledger, reuses existing charges instead of charging again, and checks all readings again.
+
+## 5. Results
+
+Values are medians with the middle half of the runs in brackets, unless stated otherwise.
+
+### E1. How does damage change with the gap?
+
+![Torn damage against gap](../results/charts/e1_gap.png)
+
+All backups end at the same moment and the first one starts earlier by the gap. 24 runs, six backup orders.
+
+<!-- table:e1 -->
+| Gap (s) | Torn problems | Torn score | External score | Unfinished score | Lost score | Total score |
+|---|---|---|---|---|---|---|
+| 0 | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 71.2 (46.2 to 78.4) | 2.2 (1.4 to 3.1) | 185.9 (148.8 to 209.1) | 262.0 (188.2 to 292.4) |
+| 15 | 0.2 (0.1 to 0.3) | 0.7 (0.4 to 1.0) | 72.3 (47.7 to 80.0) | 2.5 (1.7 to 3.1) | 188.4 (151.5 to 212.8) | 266.1 (196.6 to 299.7) |
+| 30 | 0.5 (0.5 to 0.8) | 1.8 (1.5 to 2.3) | 73.3 (49.9 to 81.0) | 2.5 (1.9 to 3.1) | 190.9 (154.9 to 216.6) | 270.1 (203.8 to 306.3) |
+| 60 | 1.4 (1.1 to 1.7) | 4.4 (3.6 to 5.4) | 74.8 (53.0 to 85.3) | 2.7 (1.8 to 3.3) | 196.4 (162.4 to 223.0) | 279.6 (217.1 to 318.6) |
+| 90 | 2.1 (1.8 to 2.8) | 6.8 (5.9 to 9.0) | 76.9 (55.2 to 87.9) | 2.4 (1.7 to 2.8) | 201.0 (169.8 to 229.2) | 289.2 (229.7 to 329.6) |
+| 120 | 3.1 (2.8 to 3.5) | 10.2 (9.1 to 11.5) | 80.0 (57.0 to 90.9) | 2.2 (1.5 to 3.5) | 206.5 (176.6 to 234.1) | 298.1 (245.0 to 339.2) |
+| 180 | 5.0 (4.6 to 5.9) | 16.9 (14.9 to 19.4) | 86.5 (63.5 to 95.9) | 2.4 (2.0 to 2.8) | 215.6 (188.6 to 244.0) | 316.4 (265.9 to 360.5) |
+| 240 | 7.4 (6.4 to 8.5) | 24.9 (21.1 to 28.0) | 90.2 (68.8 to 101.5) | 2.3 (1.4 to 2.8) | 224.4 (197.9 to 252.5) | 338.5 (286.5 to 383.6) |
+| 300 | 9.4 (7.9 to 10.8) | 31.7 (26.1 to 36.5) | 94.4 (72.6 to 106.2) | 2.2 (1.7 to 2.6) | 233.0 (205.9 to 262.1) | 360.6 (308.2 to 406.2) |
+<!-- /table -->
+
+Without a gap there is no torn damage in any run. It then grows faster than the gap: 60 seconds give a median score of 4.4 and 300 seconds give 31.7. The order matters as much as the gap:
+
+<!-- table:e1_orders -->
+| Backup order | Torn score at 60 s | at 180 s | at 300 s |
+|---|---|---|---|
+| files > sensors > orders | 8.5 (6.2 to 10.7) | 35.8 (30.2 to 39.8) | 61.5 (54.6 to 72.8) |
+| orders > sensors > files | 5.2 (4.1 to 6.8) | 19.0 (16.5 to 22.1) | 33.6 (27.4 to 36.1) |
+| files > orders > sensors | 4.0 (2.1 to 4.7) | 14.1 (12.9 to 18.1) | 31.4 (24.6 to 38.1) |
+| sensors > files > orders | 3.8 (3.2 to 4.8) | 13.1 (11.6 to 19.5) | 28.1 (24.2 to 31.4) |
+| orders > files > sensors | 2.1 (0.8 to 3.8) | 10.9 (9.0 to 14.1) | 21.0 (15.5 to 24.6) |
+| sensors > orders > files | 2.2 (0.8 to 3.0) | 7.5 (6.8 to 9.2) | 13.1 (12.0 to 15.2) |
+<!-- /table -->
+
+Backing up files first and orders last is the worst order, because the restored orders point to files that the older files backup does not have.
+
+### E2. Which search needs the fewest tests?
+
+![Search methods](../results/charts/e2_search.png)
+
+20 runs per setting. On small runs the correct answer is known from exhaustive search (median 3,831 plans). On normal runs, results are compared with the best plan that any method found, so the true worst case may be higher.
+
+<!-- table:e2 -->
+| Runs | Method | 10 tests | 25 tests | 50 tests | 100 tests | End | Runs reaching 95% | Median tests to 95% | Seconds |
+|---|---|---|---|---|---|---|---|---|---|
+| Small runs, torn damage | AI-guided | 78% | 94% | 96% | 99% | 99.8% | 20 of 20 | 22 | 0.28 |
+| Small runs, torn damage | AI ranking only | 78% | 78% | 78% | 80% | 79.6% | 4 of 20 | not reached in most runs | 0.07 |
+| Small runs, torn damage | Guided | 50% | 78% | 91% | 98% | 99.4% | 19 of 20 | 48 | 0.05 |
+| Small runs, torn damage | Random | 45% | 53% | 66% | 73% | 80.4% | 3 of 20 | not reached in most runs | 0.06 |
+| Small runs, total damage | AI-guided | 91% | 100% | 100% | 100% | 100.0% | 20 of 20 | 21 | 0.64 |
+| Small runs, total damage | AI ranking only | 91% | 91% | 91% | 92% | 92.2% | 6 of 20 | not reached in most runs | 0.11 |
+| Small runs, total damage | Guided | 71% | 94% | 99% | 100% | 100.0% | 20 of 20 | 26 | 0.06 |
+| Small runs, total damage | Random | 69% | 76% | 80% | 87% | 89.9% | 6 of 20 | not reached in most runs | 0.06 |
+| Normal runs, torn damage | AI-guided | 83% | 83% | 95% | 97% | 98.9% | 18 of 20 | 50 | 0.70 |
+| Normal runs, torn damage | AI ranking only | 83% | 83% | 83% | 83% | 82.5% | 1 of 20 | not reached in most runs | 0.56 |
+| Normal runs, torn damage | Guided | 34% | 67% | 80% | 86% | 99.4% | 20 of 20 | 107 | 0.52 |
+| Normal runs, torn damage | Random | 39% | 52% | 58% | 70% | 80.8% | 0 of 20 | not reached in most runs | 0.53 |
+<!-- /table -->
+
+- **AI helps when tests are few.** For torn damage on small runs, AI-guided search reached 95 percent of the worst case with 22 tests (median) and guided search with 48. On normal runs it was 50 against 107.
+- **AI does not help when tests are plentiful.** On normal runs guided search ended at 99.4 percent and AI-guided search at 98.9 percent.
+- **The model alone is not enough.** Testing only its highest-ranked plans stopped near 80 percent, about as good as random search in the end.
+- **A plan test is cheap here.** AI-guided search takes longer per run on small logs (0.28 s against 0.05 s). Its advantage matters when a test is expensive, as with the real engine.
+
+### E3. How much does the recommended plan help?
+
+Recommended: **orders, then sensors, then files, 60 seconds apart, with a repair step after the restore.**
+
+![Schedules on unseen runs](../results/charts/e3_schedules.png)
+
+<!-- table:e3 -->
+| Schedule | Details | Broken-rule score | Mean | Broken rules | Orders without prescription | Torn | External | Unfinished | Total score | Delayed writes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Alphabetical order | files > orders > sensors, 60 s apart | 91.2 (77.1 to 109.9) | 92.6 | 19.2 (16.4 to 23.6) | 0.3 (0.3 to 0.7) | 11.0 (8.0 to 13.2) | 79.2 (64.2 to 92.9) | 3.2 (2.0 to 4.2) | 286.0 (235.2 to 346.8) | 0 |
+| Files first, orders last | files > sensors > orders, 60 s apart | 90.7 (76.7 to 107.3) | 94.0 | 20.8 (17.2 to 24.0) | 2.3 (1.7 to 2.6) | 21.5 (17.3 to 27.1) | 69.2 (53.8 to 78.3) | 2.8 (1.2 to 4.0) | 298.0 (243.1 to 359.2) | 0 |
+| All at the same instant (ideal) | all at once | 90.5 (75.8 to 109.2) | 93.5 | 18.2 (15.2 to 22.5) | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 88.3 (74.2 to 103.3) | 3.0 (1.2 to 4.5) | 329.7 (273.2 to 394.2) | 0 |
+| Random order, one after another | average over all six orders, 60 s apart | 91.4 (76.3 to 108.8) | 93.3 | 19.4 (16.4 to 23.4) | 0.5 (0.4 to 0.6) | 10.7 (7.7 to 13.8) | 78.3 (64.4 to 90.8) | 3.2 (2.0 to 3.7) | 299.6 (245.2 to 359.4) | 0 |
+| Best without repair | sensors > files > orders, 60 s apart | 79.3 (65.2 to 93.3) | 79.5 | 16.8 (14.2 to 20.0) | 0.3 (0.3 to 0.7) | 8.2 (6.7 to 9.6) | 69.2 (53.8 to 78.3) | 2.7 (1.0 to 4.0) | 303.8 (248.0 to 355.3) | 0 |
+| Recommended | orders > sensors > files, 60 s apart, repair step | 44.7 (33.7 to 57.0) | 46.7 | 11.2 (8.4 to 14.2) | 11.2 (8.4 to 14.2) | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 201.3 (158.6 to 232.4) | 0 |
+<!-- /table -->
+
+The mean broken-rule score falls from 92.6 for the best simple baseline to 46.7, which is 50 percent less. Everything that remains is one problem: orders that were rebuilt from the ledger but have no prescription file (median 11.2 per run, up to 21).
+
+**Backing up at the same instant is not enough.** It removes all torn damage, but the broken-rule score stays the same (90.5 against 91.2). The backup point of the orders moves earlier, so more payments have no order.
+
+![Write pause](../results/charts/e3_pause.png)
+
+<!-- table:e3_pause -->
+| Pause (s) | Repair | Torn | External | Unfinished | Broken-rule score | Total score | Delayed writes |
+|---|---|---|---|---|---|---|---|
+| 0 | no | 10.5 | 78.8 | 3.3 | 92.6 | 289.5 | 0 |
+| 0 | yes | 8.4 | 0.0 | 0.0 | 64.3 | 198.5 | 0 |
+| 30 | no | 10.5 | 78.8 | 3.3 | 92.6 | 289.5 | 19 |
+| 30 | yes | 8.4 | 0.0 | 0.0 | 64.3 | 198.5 | 19 |
+| 60 | no | 10.5 | 78.8 | 3.3 | 92.6 | 289.5 | 39 |
+| 60 | yes | 8.4 | 0.0 | 0.0 | 64.3 | 198.5 | 39 |
+| 90 | no | 3.1 | 90.5 | 3.1 | 96.6 | 299.2 | 58 |
+| 90 | yes | 0.0 | 0.0 | 0.0 | 64.3 | 198.5 | 58 |
+| 120 | no | 3.1 | 90.5 | 3.1 | 96.6 | 299.2 | 77 |
+| 120 | yes | 0.0 | 0.0 | 0.0 | 64.3 | 198.5 | 77 |
+| 150 | no | 0.0 | 90.5 | 3.0 | 93.5 | 335.4 | 95 |
+| 150 | yes | 0.0 | 0.0 | 0.0 | 64.3 | 237.9 | 95 |
+| 180 | no | 0.0 | 90.5 | 3.0 | 93.5 | 335.4 | 116 |
+| 180 | yes | 0.0 | 0.0 | 0.0 | 64.3 | 237.9 | 116 |
+<!-- /table -->
+
+These are means for the alphabetical order. A pause works only if it lasts until the last backup has started. It then removes torn damage and costs delayed writes, but it does not reduce external damage. With the repair step, a pause changes nothing in the broken-rule score.
+
+### E4. Do the fast and the real engine agree?
+
+<!-- table:e4 -->
+| Deployment | Plans on real stores | Seeds | Identical to the fast engine | Agreement |
+|---|---|---|---|---|
+| public | 40 | 20 | 40 | 100% |
+| private | 40 | 20 | 40 | 100% |
+<!-- /table -->
+
+{{E4_TEXT}}
+
+### E5. Public against private
+
+![Recovery time](../results/charts/e5_recovery.png)
+
+<!-- table:e5 -->
+| Step (real seconds) | public | private |
+|---|---|---|
+| Whole recovery | 5.19 (2.05 to 6.85) | 4.42 (2.19 to 5.49) |
+| Restore all stores | 0.04 (0.03 to 0.06) | 0.21 (0.10 to 0.27) |
+| Repair step | 0.00 (0.00 to 0.28) | 0.00 (0.00 to 0.31) |
+| Restart the app | 4.39 (1.49 to 5.91) | 3.43 (1.51 to 4.59) |
+| Finish remaining work | 0.24 (0.22 to 0.30) | 0.45 (0.29 to 0.53) |
+<!-- /table -->
+
+{{E5_TEXT}}
+
+**These times were measured on one laptop with an emulator. They do not represent the performance of real AWS.**
+
+### Live mode: real backups are not instant
+
+<!-- table:live -->
+| Deployment | Live runs | Same problems as at backup start | Same as at backup end | Records differing from start | Records differing from end | Files backup (s) | Writes during files backup |
+|---|---|---|---|---|---|---|---|
+| public | 6 | 6 | 6 | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 0.01 (0.01 to 0.02) | 0.0 (0.0 to 0.0) |
+<!-- /table -->
+
+{{LIVE_TEXT}}
+
+### E6. Do the conclusions hold in other settings?
+
+20 runs per setting, 100 tests per search.
+
+<!-- table:e6 -->
+| Traffic | Severity weights | Torn damage grows with the gap | Recommended plan beats every baseline | Reduction of the mean | Guided search better / equal / worse than random |
+|---|---|---|---|---|---|
+| low | default | yes | yes | 46% | 18 / 2 / 0 |
+| normal | default | yes | yes | 48% | 19 / 0 / 1 |
+| high | default | yes | yes | 49% | 15 / 0 / 5 |
+| normal | all equal | yes | yes | 39% | 18 / 0 / 2 |
+| normal | patient safety first | yes | yes | 46% | 18 / 0 / 2 |
+| normal | money first | yes | yes | 94% | 18 / 0 / 2 |
+<!-- /table -->
+
+The three conclusions hold in all six settings, but their size changes. With equal weights the recommended plan reduces the mean by 39 percent, and with weights that put money first by 94 percent. Guided search is not better in every single run: with high traffic, random search won in 5 of 20 runs.
+
+## 6. Limitations
+
+- **One demo app with invented traffic.** Other apps have other dependencies. The numbers do not transfer. The method may.
+- **An emulator is not AWS.** Service behaviour was tested only as far as this project uses it. Real restores take much longer.
+- **The disaster happens when the app is idle.** A crash in the middle of a request would add damage that is not studied here.
+- **The app has a weakness on purpose.** It charges without an idempotency key. Without this weakness there would be no double charges.
+- **The repair depends on the payment company.** It works because the ledger stores the order and box number of each payment. With a ledger that stores less, the result would be worse.
+- **A backup can fall between two steps of one request.** An order can be saved without its queue message. Aligned backups do not prevent this. A transactional outbox would.
+- **The rules find only what they describe.** Zero problems means that no rule is broken. It does not prove that the data is right.
+- **Live event order.** A write is recorded just after it is committed, so two writes within a few milliseconds may be recorded in the wrong order.
+- **Severities are a judgement.** E6 tests other weights, but not every possible choice.
+- **Timings were taken on a busy laptop.** Other programs used most of the memory. The load is recorded with each run in `results/raw`.
+
+## 7. Extras
+
+- **CloudSim Plus** ([code](../extras/cloudsim/src/main/java/splitrestore/RecoverySimulation.java)): {{CLOUDSIM_TEXT}}
+- **Linux VM snapshot** ([guide](../extras/vm-snapshot/README.md)): {{VM_TEXT}}
+- **OpenStack**: a [mapping](OPENSTACK_MAP.md) only. OpenStack was not installed.
+- **Real AWS**: a [guide](AWS_DEPLOYMENT_GUIDE.md) only. Nothing was deployed.
+
+## 8. Conclusion
+
+A restored app can be fully available and still wrong. In this app, damage from timing gaps grows with the gap and depends strongly on the backup order. Taking all backups at the same instant removes contradictions between
+stores, but not the disagreement with the outside world. The largest improvement came from a repair step that uses an independent witness, the payment ledger. The recommended plan halves the damage from broken rules on unseen runs. It is safer, but it is not safe in all cases.
+
+## Reproduce
+
+`make experiments` runs everything and rewrites the charts and the tables in this report. E1, E2, E3 and E6 give the same numbers every time, except for the seconds. E4, E5 and live mode depend on the machine.

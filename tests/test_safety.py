@@ -2,7 +2,7 @@ import pytest
 
 from splitrestore.deployments.private import PrivateDeployment
 from splitrestore.deployments.public import PublicDeployment
-from splitrestore.safety import UnsafeTarget, assert_local, assert_owned
+from splitrestore.safety import UnsafeTarget, assert_local, assert_own_postgres, assert_owned
 
 
 @pytest.mark.parametrize("url", ["https://dynamodb.us-east-1.amazonaws.com", "http://10.0.0.5:4566", "http://example.com",
@@ -44,3 +44,33 @@ def test_private_wipe_refuses_remote_stores(monkeypatch, name, value):
     for f in (d.wipe, d.reset):
         with pytest.raises(UnsafeTarget):
             f()
+
+
+class FakeServer:
+    def __init__(self, name):
+        self.name = name
+
+    def execute(self, sql):
+        return self
+
+    def fetchone(self):
+        return (self.name,)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+
+def test_a_foreign_local_postgres_is_refused(monkeypatch):
+    """Happened during development: another project took the same port on this computer."""
+    assert_own_postgres(FakeServer("splitrestore"))
+    for name in ("", "customer-db"):
+        with pytest.raises(UnsafeTarget):
+            assert_own_postgres(FakeServer(name))
+    d = PrivateDeployment()
+    monkeypatch.setattr(d, "admin", lambda: FakeServer(""))
+    monkeypatch.setattr(d, "_drop_db", lambda s: pytest.fail("a database was deleted"))
+    with pytest.raises(UnsafeTarget):
+        d.wipe()

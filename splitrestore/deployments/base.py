@@ -18,16 +18,16 @@ def local_env():
     f = ROOT / ".env"
     pw = dict(line.split("=", 1) for line in f.read_text().split() if "=" in line) if f.exists() else {}
     defaults = {
-        "SR_AWS_ENDPOINT": "http://127.0.0.1:4566",
-        "SR_LEDGER_URL": "http://127.0.0.1:58100",
-        "SR_RECORDER_URL": "http://127.0.0.1:58101",
-        "SR_PG_DSN": f"postgresql://medroute:{pw.get('POSTGRES_PASSWORD', '')}@127.0.0.1:55432",
-        "SR_S3_URL": "http://127.0.0.1:58333",
+        "SR_AWS_ENDPOINT": "http://127.0.0.1:47566",
+        "SR_LEDGER_URL": "http://127.0.0.1:47100",
+        "SR_RECORDER_URL": "http://127.0.0.1:47101",
+        "SR_PG_DSN": f"postgresql://medroute:{pw.get('POSTGRES_PASSWORD', '')}@127.0.0.1:47432",
+        "SR_S3_URL": "http://127.0.0.1:47333",
         "SR_S3_KEY": pw.get("S3_KEY", ""),
         "SR_S3_SECRET": pw.get("S3_SECRET", ""),
-        "SR_RABBIT_URL": f"amqp://medroute:{pw.get('RABBITMQ_PASSWORD', '')}@127.0.0.1:55672/%2F",
-        "SR_PRIVATE_API": "http://127.0.0.1:58200",
-        "SR_PRIVATE_WORKERS": "http://127.0.0.1:58201,http://127.0.0.1:58202",
+        "SR_RABBIT_URL": f"amqp://medroute:{pw.get('RABBITMQ_PASSWORD', '')}@127.0.0.1:47672/%2F",
+        "SR_PRIVATE_API": "http://127.0.0.1:47200",
+        "SR_PRIVATE_WORKERS": "http://127.0.0.1:47201,http://127.0.0.1:47202",
     }
     return {k: os.environ.get(k, v) for k, v in defaults.items()}
 

@@ -142,6 +142,17 @@ def e6(d):
             f"{r['guided_better']} / {r['guided_equal']} / {r['guided_worse']}"] for r in d])
 
 
+def fill_report():
+    """Put the generated tables between their markers in docs/REPORT.md."""
+    import re
+    doc = ROOT / "docs" / "REPORT.md"
+
+    def put(match):
+        f = TABLES / f"{match[1]}.md"
+        return f"<!-- table:{match[1]} -->\n{f.read_text() if f.exists() else 'Not run yet.' + chr(10)}<!-- /table -->"
+    doc.write_text(re.sub(r"<!-- table:(\w+) -->\n.*?<!-- /table -->", put, doc.read_text(), flags=re.S))
+
+
 def main():
     parts = {f.stem: json.loads(f.read_text()) for f in sorted(PARTS.glob("*.json"))}
     out = {k: parts[k] for k in ("e1", "e2", "e3", "e6") if k in parts}
@@ -157,6 +168,7 @@ def main():
             fn(out[name])
     e45(out["e4"], out["live"])
     (ROOT / "results" / "summary.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+    fill_report()
     missing = [k for k in ("e1", "e2", "e3", "e6") if k not in out] + [f"e4 {n}" for n in ("public", "private") if n not in out["e4"]]
     print("Wrote results/summary.json, charts and tables" + (f". Not run yet: {', '.join(missing)}" if missing else ""))
 

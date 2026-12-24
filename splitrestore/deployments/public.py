@@ -4,7 +4,7 @@ import uuid
 
 from medroute.aws import BACKUP_BUCKET, BUCKET, QUEUE, TABLES, AwsBackend, client, to_item
 
-from ..safety import assert_emulator, assert_owned
+from ..safety import UnsafeTarget, assert_emulator, assert_owned
 from .base import Deployment, wait_for
 
 
@@ -25,6 +25,11 @@ class PublicDeployment(Deployment):
         assert_emulator(self.endpoint, client("sts", self.endpoint))
         for n in (*TABLES.values(), BUCKET, QUEUE):
             assert_owned(n)
+        # The emulator accepts any key. Our own function must exist, otherwise this is somebody else's emulator.
+        try:
+            self.lam.get_function_configuration(FunctionName="medroute-worker")
+        except self.lam.exceptions.ResourceNotFoundException:
+            raise UnsafeTarget("Refusing to continue: this emulator does not contain MedRoute. Run `make infra` first")
 
     # ---- app ----
     @property

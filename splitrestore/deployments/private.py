@@ -11,7 +11,7 @@ from medroute.http import call
 from medroute.selfhosted import (BACKUP_BUCKET, BUCKET, DATABASES, KINDS, QUEUE, TABLES, SelfHostedBackend, rabbit,
                                  schema)
 
-from ..safety import assert_local, assert_owned
+from ..safety import assert_local, assert_own_postgres, assert_owned
 from .base import Deployment, wait_for
 
 
@@ -33,6 +33,9 @@ class PrivateDeployment(Deployment):
             assert_local(url)
         for n in (*DATABASES.values(), BUCKET, QUEUE):
             assert_owned(n)
+        # SeaweedFS and RabbitMQ accept only this project's random passwords, so signing in proves who they are.
+        with self.admin() as c:
+            assert_own_postgres(c)
 
     def admin(self):
         return psycopg.connect(f"{self.dsn}/medroute", autocommit=True, connect_timeout=30)

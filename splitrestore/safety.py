@@ -38,7 +38,17 @@ def assert_emulator(endpoint, sts):
     """The AWS endpoint must be the Floci emulator, not merely something on a local port."""
     assert_local(endpoint)
     with urllib.request.urlopen(f"{endpoint}/_floci/health", timeout=5) as r:
-        json.load(r)
+        health = json.load(r)
+        if "services" not in health:
+            raise UnsafeTarget("Refusing to continue: this is not the Floci emulator")
     account = sts.get_caller_identity()["Account"]
     if account != "000000000000":
         raise UnsafeTarget(f"Refusing to continue: account {account} is not the emulator's dummy account")
+
+
+def assert_own_postgres(conn):
+    """A local address is not enough: another project may run its own PostgreSQL on this computer."""
+    name = conn.execute("select current_setting('cluster_name') as name").fetchone()
+    name = name["name"] if isinstance(name, dict) else name[0]
+    if name != "splitrestore":
+        raise UnsafeTarget(f"Refusing to continue: this PostgreSQL server is {name or 'unnamed'!r}, not this project's server")

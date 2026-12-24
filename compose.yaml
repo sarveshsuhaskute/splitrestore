@@ -38,19 +38,19 @@ services:
     command: uvicorn medroute.ledger_service:app --host 0.0.0.0 --port 8000 --log-level warning
     environment: {LEDGER_DB: /data/ledger.db}
     volumes: [ledger-data:/data]
-    ports: ["127.0.0.1:58100:8000"]
+    ports: ["127.0.0.1:47100:8000"]
     healthcheck: {<<: *health, test: [CMD, python, -c, "import urllib.request as u;u.urlopen('http://localhost:8000/health')"]}
   recorder:
     <<: *app
     command: uvicorn splitrestore.recorder:app --host 0.0.0.0 --port 8000 --log-level warning
-    ports: ["127.0.0.1:58101:8000"]
+    ports: ["127.0.0.1:47101:8000"]
     healthcheck: {<<: *health, test: [CMD, python, -c, "import urllib.request as u;u.urlopen('http://localhost:8000/health')"]}
 
   # ---- PUBLIC style: AWS emulator ----
   floci:
     image: floci/floci:2.7.0
     networks: [net]
-    ports: ["127.0.0.1:4566:4566"]
+    ports: ["127.0.0.1:47566:4566"]
     environment:
       FLOCI_STORAGE_MODE: memory
       FLOCI_HOSTNAME: floci
@@ -69,10 +69,11 @@ services:
   # ---- PRIVATE style: self-hosted ----
   postgres:
     image: postgres:17.12-alpine3.25
+    command: postgres -c cluster_name=splitrestore  # checked before every wipe
     networks: [net]
     environment: {POSTGRES_USER: medroute, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"}
     volumes: [postgres-data:/var/lib/postgresql/data]
-    ports: ["127.0.0.1:55432:5432"]
+    ports: ["127.0.0.1:47432:5432"]
     healthcheck: {<<: *health, test: [CMD, pg_isready, -U, medroute]}
   seaweedfs:
     image: chrislusf/seaweedfs:4.59
@@ -80,30 +81,30 @@ services:
     command: server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 -s3 -master.volumeSizeLimitMB=64 -volume.max=50
     environment: {AWS_ACCESS_KEY_ID: "${S3_KEY}", AWS_SECRET_ACCESS_KEY: "${S3_SECRET}"}
     volumes: [seaweed-data:/data]
-    ports: ["127.0.0.1:58333:8333"]
+    ports: ["127.0.0.1:47333:8333"]
     healthcheck: {<<: *health, test: [CMD-SHELL, "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]}
   rabbitmq:
     image: rabbitmq:4.3.9-management-alpine
     networks: [net]
     hostname: rabbitmq
     environment: {RABBITMQ_DEFAULT_USER: medroute, RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"}
-    ports: ["127.0.0.1:55672:5672"]
+    ports: ["127.0.0.1:47672:5672"]
     healthcheck: {<<: *health, test: [CMD-SHELL, "nc -z 127.0.0.1 5672"]}
   private-api:
     <<: *app
     command: python -m medroute.service api
     environment: *private-env
-    ports: ["127.0.0.1:58200:8000"]
+    ports: ["127.0.0.1:47200:8000"]
   private-worker-1:
     <<: *app
     command: python -m medroute.service worker
     environment: *private-env
-    ports: ["127.0.0.1:58201:8000"]
+    ports: ["127.0.0.1:47201:8000"]
   private-worker-2:
     <<: *app
     command: python -m medroute.service worker
     environment: *private-env
-    ports: ["127.0.0.1:58202:8000"]
+    ports: ["127.0.0.1:47202:8000"]
 
   # ---- SplitRestore itself: API, risk model and dashboard ----
   control:

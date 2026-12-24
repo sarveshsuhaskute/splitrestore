@@ -13,7 +13,7 @@ import zipfile
 import boto3
 from botocore.config import Config
 
-ENDPOINT = os.environ.get("SR_AWS_ENDPOINT", "http://localhost:4566")
+ENDPOINT = os.environ.get("SR_AWS_ENDPOINT", "http://localhost:47566")
 if ENDPOINT.split("//")[1].split(":")[0] not in ("localhost", "127.0.0.1"):
     sys.exit("Refusing to run: the endpoint is not local")
 

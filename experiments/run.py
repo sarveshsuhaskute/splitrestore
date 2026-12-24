@@ -19,6 +19,7 @@ from splitrestore.traffic import simulate
 
 from .common import RAW, SEEDS, WEIGHTS, pmap, read_csv, save_part, spread, weighted, write_csv
 
+LIVE_SPEED = 40  # heavy traffic, so that customers really write while a backup runs
 GAPS = [0, 15, 30, 60, 90, 120, 180, 240, 300]
 
 
@@ -233,7 +234,7 @@ def live(name):
     from splitrestore.live import run_live
     dep, rows, stores = deployments.get(name), [], []
     for seed in SEEDS["live"]:
-        r = run_live(dep, seed, "small", speed=30, step_s=45, at=0.55)
+        r = run_live(dep, seed, "high", speed=LIVE_SPEED, step_s=45, at=0.6)
         c = r.comparison
         row = {"deployment": name, "seed": seed, "events": c["events"], "request_errors": c["request_errors"],
                "same_as_start": c["same_findings_as_start"], "same_as_end": c["same_findings_as_end"],
@@ -249,7 +250,7 @@ def live(name):
         print(name, "live", seed, row["real_total"], row["fast_at_backup_start_total"], row["fast_at_backup_end_total"], flush=True)
     write_csv(f"live_{name}", rows)
     write_csv(f"live_{name}_backups", stores)
-    save_part(f"live_{name}", {"runs": len(rows), "speed": 30, "same_as_start": sum(r["same_as_start"] for r in rows),
+    save_part(f"live_{name}", {"runs": len(rows), "speed": LIVE_SPEED, "same_as_start": sum(r["same_as_start"] for r in rows),
                                "same_as_end": sum(r["same_as_end"] for r in rows),
                                "same_as_either": sum(r["same_as_start"] or r["same_as_end"] for r in rows),
                                "differences_to_start": spread([r["differences_to_start"] for r in rows]),

@@ -2,6 +2,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 PY := .venv/bin/python
 APPS := ledger recorder floci postgres seaweedfs rabbitmq private-api private-worker-1 private-worker-2
+PRIVATE := postgres seaweedfs rabbitmq private-api private-worker-1 private-worker-2
 
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-14s %s\n", $$1, $$2}'
@@ -72,8 +73,13 @@ experiments-fast: ## E1, E2, E3 and E6 (no containers)
 	$(PY) -m experiments.report
 
 experiments: experiments-fast up ## All experiments, charts and tables
-	docker compose stop control
-	$(PY) -W ignore -m experiments.run e4-private e4-public live-private live-public
+	@echo "Each deployment is measured while the other one is stopped."
+	docker compose stop -t 5 control $(PRIVATE)
+	$(PY) -W ignore -m experiments.run e4-public live-public
+	docker compose stop -t 5 floci
+	docker compose up -d --wait --wait-timeout 180 $(PRIVATE)
+	$(PY) -W ignore -m splitrestore.cli prepare --deployments private
+	$(PY) -W ignore -m experiments.run e4-private live-private
 	$(PY) -m experiments.report
 	docker build -q --target control -t splitrestore-control:local -f docker/app.Dockerfile .
 

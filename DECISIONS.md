@@ -19,3 +19,12 @@
 | 15 | The risk model predicts each damage category separately and runs on one thread | One model serves both search goals. More threads made small predictions slower. |
 | 16 | Wiping PostgreSQL drops the schema with all tables, not the database itself | It destroys the same data without forcing a full flush to disk. |
 | 17 | App workers use the standard-library web server for their control endpoints | They start several times faster than with FastAPI. The private API, ledger, recorder and control service use FastAPI. |
+| 18 | In E1 all backups end at the same moment and the first one starts earlier | The newest backup then has the same age for every gap, so an increase is caused by the gap. |
+| 19 | E4 and E5 measure each deployment while the other one is stopped, and record the machine load | The first timing run was discarded. Image builds were running at the same time and made recoveries up to 30 times slower. The agreement results of that run were the same. |
+| 20 | The recorder uses a monotonic clock | The clock of Docker's virtual machine jumped backwards during a live run, and a backup seemed to end before it started. |
+| 21 | Private style files use SeaweedFS 4.59 | Active project (release of 21 December 2026), ARM64 image, S3 API. MinIO and Garage were not needed. |
+| 22 | PostgreSQL backups use `COPY` inside one repeatable-read transaction instead of `pg_dump` | The control container has no matching `pg_dump` 17. The method also saves all tables of one database as of one instant. |
+| 23 | Wiping the public files store deletes the objects but keeps the empty bucket | The Terraform state stays valid. All data is gone in both cases. |
+| 24 | The disaster demo runs traffic 20 times faster than real time | 30 virtual minutes fit into 90 seconds. The backup duration in virtual time is therefore longer than it would be in reality, which makes the live effect easier to see. |
+| 25 | Ports 47100 to 47700, and every wipe checks the identity of the server | During development another project on the same Mac started its own PostgreSQL on port 55432, which this project used at that time. A local address is therefore not proof enough. Our server has the cluster name `splitrestore`, and the emulator must contain MedRoute's function. |
+| 26 | Live experiments use heavy traffic | With small traffic no customer wrote during the short backups, so live mode could not show a difference. |

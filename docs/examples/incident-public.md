@@ -2,14 +2,14 @@
 
 **Result: FAIL**
 
-227 problems with a total damage score of 386. 21 customers' orders are contradictory, wrongly charged, stuck or incomplete. 227 records written after the backups are missing.
+23 broken rules affect the orders of 21 customers. 227 records written after the backups are missing. The total damage score is 386.
 
 ## Targets
 
 | Target | Limit | Measured | Result |
 |---|---|---|---|
 | RPO (data loss) | 10 min | 12.1 min (files) | FAIL |
-| RTO (recovery time) | 60 s | 3.9 s | PASS |
+| RTO (recovery time) | 60 s | 3.8 s | PASS |
 
 ## Timeline
 
@@ -18,8 +18,8 @@
 - 10:18:55 Backup of sensors taken
 - 10:19:55 Backup of orders taken
 - 10:19:55 The queue is not backed up
-- 10:29:59 Disaster: orders, files, sensors and queue are destroyed
-- 10:29:59 All stores restored and app idle again after 3.9 real seconds
+- 10:30:00 Disaster: orders, files, sensors and queue are destroyed
+- 10:30:00 All stores restored and app idle again after 3.8 real seconds
 
 ## Impact
 
@@ -97,14 +97,14 @@
 
 | Step | Seconds |
 |---|---|
-| wipe | 0.21 |
-| restore sensors | 0.04 |
-| restore orders | 0.04 |
-| restore files | 0.11 |
-| restore | 0.11 |
+| wipe | 0.22 |
+| restore sensors | 0.08 |
+| restore orders | 0.09 |
+| restore files | 0.10 |
+| restore | 0.10 |
 | repair | 0.00 |
-| restart | 3.59 |
+| restart | 3.44 |
 | finish work | 0.22 |
-| recovery | 3.91 |
+| recovery | 3.76 |
 
 _Virtual times come from the simulated clock. Real seconds were measured on a laptop and do not represent the performance of a real cloud._

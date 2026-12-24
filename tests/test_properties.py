@@ -69,14 +69,14 @@ def test_restore_is_idle_and_every_problem_is_explained(seed, o, f, s, q, rep):
     assert all(x["what"] and x["why"] for x in Explainer(fe.log, fe.truth).explain_all(out))
 
 
-@settings(max_examples=60, deadline=None)
+@settings(max_examples=200, deadline=None)
 @given(seeds, frac, frac, frac)
 def test_only_event_boundaries_matter(seed, o, f, s):
-    """Moving a backup back to the store's last write never changes what is found."""
+    """Moving a backup back to the previous boundary never changes what is found or how it is labelled."""
     fe = engine(seed, "small")
     e = fe.log.end
     t = {"orders": int(e * o), "files": int(e * f), "sensors": int(e * s)}
     snapped = {k: max(b for b in fe.log.boundaries(k, 0, e) if b <= v) for k, v in t.items()}
     a = fe.evaluate(BackupPlan(**t)).damage
     b = fe.evaluate(BackupPlan(**snapped)).damage
-    assert {i[1:] for i in a.idents()} == {i[1:] for i in b.idents()}
+    assert a.idents() == b.idents()  # same problems with the same category

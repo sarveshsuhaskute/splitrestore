@@ -47,6 +47,7 @@ def test_cut_and_boundaries(hand_log):
     assert hand_log.cut(3 * MIN) == 3
     assert hand_log.cut(3 * MIN + 1) == 3
     assert hand_log.boundaries("files", 2 * MIN, 10 * MIN) == [2 * MIN, 7 * MIN]
+    assert hand_log.boundaries("sensors", 0, 15 * MIN) == [0, 10 * MIN, 11 * MIN, 13 * MIN, 14 * MIN]
 
 
 def test_chain_is_the_full_story(hand_log):

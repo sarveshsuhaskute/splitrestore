@@ -4,6 +4,7 @@ import json
 from bisect import bisect_right
 from dataclasses import asdict, dataclass
 
+FOLLOW_UPS = {"sensors": ("box marked unsafe",)}
 DAY_START_MS = 10 * 3600 * 1000  # virtual time zero is shown as 10:00:00
 
 
@@ -67,9 +68,16 @@ class EventLog:
         return bisect_right(self._own.get(store, []), seq)
 
     def boundaries(self, store, lo, hi) -> list[int]:
-        """Backup times worth testing for one store. A store's backup only changes when that store is
-        written, so the start of the range plus the store's own write times cover every distinct result."""
-        return [lo] + [self._times[s - 1] for s in self._own.get(store, []) if lo < self._times[s - 1] <= hi]
+        """Backup times worth testing for one store.
+
+        What a backup contains only changes when that store is written, so the start of the range plus the store's
+        own write times cover every distinct content. One more moment matters for the sensors store: once the box
+        has been marked unsafe in the orders store, an old orders backup is to blame for a missing mark, and before
+        that moment a lost queue message is. The label changes there although the content does not.
+        """
+        extra = FOLLOW_UPS.get(store, ())
+        times = [e.vtime for e in self.events if e.store == store or e.event in extra]
+        return [lo] + [t for t in times if lo < t <= hi]
 
     def state_at(self, store, seq) -> dict:
         """Contents of one store after the write `seq`. The result is shared: copy before changing it."""

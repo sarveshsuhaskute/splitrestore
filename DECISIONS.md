@@ -12,3 +12,10 @@
 | 8 | A backup can split "record saved" from "message sent" | Found by a property test. Even perfectly aligned backups, including the queue, can leave a job without its message. The transactional outbox pattern would prevent it. |
 | 9 | Money in paise and temperatures in tenths of a degree, as integers | Every store returns exactly the same value, so states can be compared for equality. |
 | 10 | Write pause model: writes wait until the pause ends | Every backup taken inside the pause sees the same instant. |
+| 11 | Terraform files and the AWS provider are baked into a small image | Bind-mounting a folder below `~/Downloads` waits for a macOS permission and blocked every container start in Docker Desktop. No project folder is mounted into a container now. |
+| 12 | The worst-case search maximises TORN damage by default | Searching for the most total damage has a trivial answer: back up as early as possible, because an older backup loses more. Total damage can still be selected. |
+| 13 | The safer schedule is chosen by contradictions (torn, external, unfinished) and not by LOST | LOST depends on how old the backup is. Only more frequent backups reduce it. The total is always shown next to it. |
+| 14 | Backup times to test for the sensors store include the moments when a box is marked unsafe | Found by a test with a hand-computed answer. At those moments the cause changes from "lost message" to "timing gap" although the content of the backup does not change. |
+| 15 | The risk model predicts each damage category separately and runs on one thread | One model serves both search goals. More threads made small predictions slower. |
+| 16 | Wiping PostgreSQL drops the schema with all tables, not the database itself | It destroys the same data without forcing a full flush to disk. |
+| 17 | App workers use the standard-library web server for their control endpoints | They start several times faster than with FastAPI. The private API, ledger, recorder and control service use FastAPI. |

@@ -8,15 +8,17 @@ search:
   slot_start: 0.6       # the backup slot opens at this fraction of the traffic period
   slot_minutes: 10      # length of the slot in which backups may be taken
   window_minutes: 3     # the first and last backup of one plan may be at most this far apart
+  objective: torn       # torn = damage caused by timing gaps; total = all damage (then the oldest backup always wins)
   budget: 200           # plan evaluations given to every search method
 
 # How long one store's backup takes when backups run one after another without a pause (virtual seconds).
 schedule:
   store_backup_seconds: 60
-  pause_options_seconds: [0, 15, 30, 60, 90, 120, 180]
+  pause_options_seconds: [0, 30, 60, 90, 120, 150, 180]
+  max_pause_seconds: 120         # the longest write pause the business accepts
 
 traffic:
-  small:  {minutes: 6,  orders_per_minute: 1.0, reading_every_s: 45, readings_per_box: 4,  hot_box_share: 0.30}
+  small:  {minutes: 10, orders_per_minute: 1.2, reading_every_s: 45, readings_per_box: 4,  hot_box_share: 0.30}
   low:    {minutes: 30, orders_per_minute: 0.7, reading_every_s: 60, readings_per_box: 8,  hot_box_share: 0.15}
   normal: {minutes: 30, orders_per_minute: 2.0, reading_every_s: 60, readings_per_box: 8,  hot_box_share: 0.15}
   high:   {minutes: 30, orders_per_minute: 5.0, reading_every_s: 60, readings_per_box: 8,  hot_box_share: 0.15}

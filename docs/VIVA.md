@@ -89,7 +89,7 @@ No. About 11 orders per run (median) still had no prescription file. No repair c
 It removes TORN damage completely. But the broken-rule score hardly changes (90.5 against 91.2), because more payments then have no order. That surprised me, and it shows that alignment alone is not the answer. The BAC paper mentions the same price in words: going back to the oldest backup is consistent but loses more data.
 
 **27. How does the app scale, and what if a worker dies?**
-I ran it on a small Kubernetes cluster. Eight workers finished the waiting orders eight times faster than one. I killed 35 workers during the work: all 800 orders were finished, but 23 customers were charged twice. With the idempotency key it was zero.
+I ran it on a small Kubernetes cluster. Eight workers finished the waiting orders eight times faster than one. I killed 35 workers during the work: all 800 orders were finished, but 14 customers were charged twice. With the idempotency key it was zero. Scaling also taught me a lesson: more API copies first used up all database connections and requests failed, so each copy now has a limit.
 
 ## Cloud and limits
 

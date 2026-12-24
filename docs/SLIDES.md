@@ -53,7 +53,7 @@
 - Public style: Lambda, DynamoDB, S3, SQS on a local emulator
 - Private style: PostgreSQL, SeaweedFS, RabbitMQ, containers
 - Fast and real engine agree on all 120 plans, record for record
-- On Kubernetes: 35 workers killed, no order lost, 23 double charges without an idempotency key and 0 with it
+- On Kubernetes: 35 workers killed, no order lost, 14 double charges without an idempotency key and 0 with it
 - Local seconds are not AWS seconds. One app, simulated traffic, simulated customers
 
 ## 10. What to remember

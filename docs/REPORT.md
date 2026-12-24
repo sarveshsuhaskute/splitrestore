@@ -193,18 +193,18 @@ Backing up files first and orders last is the worst order, because the restored 
 <!-- table:e2 -->
 | Runs | Method | 10 tests | 25 tests | 50 tests | 100 tests | End | Runs reaching 95% | Median tests to 95% | Seconds |
 |---|---|---|---|---|---|---|---|---|---|
-| Small runs, torn damage | AI-guided | 78% | 93% | 96% | 99% | 99.8% | 20 of 20 | 22 | 0.31 |
-| Small runs, torn damage | AI ranking only | 78% | 78% | 78% | 80% | 79.6% | 4 of 20 | not reached in most runs | 0.05 |
-| Small runs, torn damage | Guided | 50% | 78% | 91% | 98% | 99.4% | 19 of 20 | 48 | 0.04 |
-| Small runs, torn damage | Random | 45% | 53% | 66% | 73% | 80.4% | 3 of 20 | not reached in most runs | 0.04 |
-| Small runs, total damage | AI-guided | 91% | 100% | 100% | 100% | 100.0% | 20 of 20 | 21 | 0.33 |
-| Small runs, total damage | AI ranking only | 91% | 91% | 91% | 92% | 92.2% | 6 of 20 | not reached in most runs | 0.06 |
-| Small runs, total damage | Guided | 71% | 94% | 99% | 100% | 100.0% | 20 of 20 | 25.5 | 0.04 |
-| Small runs, total damage | Random | 69% | 76% | 80% | 87% | 89.9% | 6 of 20 | not reached in most runs | 0.04 |
-| Normal runs, torn damage | AI-guided | 83% | 83% | 95% | 97% | 98.9% | 18 of 20 | 48.5 | 0.48 |
-| Normal runs, torn damage | AI ranking only | 83% | 83% | 83% | 83% | 82.5% | 1 of 20 | not reached in most runs | 0.39 |
-| Normal runs, torn damage | Guided | 34% | 67% | 80% | 86% | 99.4% | 20 of 20 | 99.5 | 0.36 |
-| Normal runs, torn damage | Random | 39% | 52% | 58% | 70% | 80.8% | 0 of 20 | not reached in most runs | 0.36 |
+| Small runs, torn damage | AI-guided | 78% | 93% | 96% | 99% | 99.8% | 20 of 20 | 22 | 0.87 |
+| Small runs, torn damage | AI ranking only | 78% | 78% | 78% | 80% | 79.6% | 4 of 20 | not reached in most runs | 0.15 |
+| Small runs, torn damage | Guided | 50% | 78% | 91% | 98% | 99.4% | 19 of 20 | 48 | 0.13 |
+| Small runs, torn damage | Random | 45% | 53% | 66% | 73% | 80.4% | 3 of 20 | not reached in most runs | 0.12 |
+| Small runs, total damage | AI-guided | 91% | 100% | 100% | 100% | 100.0% | 20 of 20 | 21 | 1.02 |
+| Small runs, total damage | AI ranking only | 91% | 91% | 91% | 92% | 92.2% | 6 of 20 | not reached in most runs | 0.19 |
+| Small runs, total damage | Guided | 71% | 94% | 99% | 100% | 100.0% | 20 of 20 | 25.5 | 0.13 |
+| Small runs, total damage | Random | 69% | 76% | 80% | 87% | 89.9% | 6 of 20 | not reached in most runs | 0.13 |
+| Normal runs, torn damage | AI-guided | 83% | 83% | 95% | 97% | 98.9% | 18 of 20 | 48.5 | 1.79 |
+| Normal runs, torn damage | AI ranking only | 83% | 83% | 83% | 83% | 82.5% | 1 of 20 | not reached in most runs | 1.37 |
+| Normal runs, torn damage | Guided | 34% | 67% | 80% | 86% | 99.4% | 20 of 20 | 99.5 | 1.38 |
+| Normal runs, torn damage | Random | 39% | 52% | 58% | 70% | 80.8% | 0 of 20 | not reached in most runs | 1.41 |
 <!-- /table -->
 
 - **AI helps when tests are few.** For torn damage on small runs, AI-guided search reached 95 percent of the worst case with 22 tests (median) and guided search with 48. On normal runs it was 48.5 against 99.5.
@@ -277,11 +277,11 @@ This agreement has a limit. In this experiment the stores are loaded exactly to 
 <!-- table:e5 -->
 | Step (real seconds) | public | private |
 |---|---|---|
-| Whole recovery | 1.99 (1.76 to 2.94) | 2.00 (1.97 to 2.06) |
-| Restore all stores | 0.05 (0.05 to 0.06) | 0.08 (0.07 to 0.09) |
-| Repair step (only plans with repair) | 0.26 (0.26 to 0.27) | 0.13 (0.11 to 0.14) |
-| Restart the app | 1.50 (1.47 to 1.58) | 1.62 (1.60 to 1.65) |
-| Finish remaining work | 0.21 (0.21 to 0.22) | 0.28 (0.28 to 0.29) |
+| Whole recovery | 2.17 (1.83 to 3.24) | 2.04 (1.97 to 2.12) |
+| Restore all stores | 0.07 (0.06 to 0.08) | 0.08 (0.07 to 0.09) |
+| Repair step (only plans with repair) | 0.32 (0.31 to 0.34) | 0.13 (0.11 to 0.14) |
+| Restart the app | 1.57 (1.52 to 2.38) | 1.62 (1.60 to 1.70) |
+| Finish remaining work | 0.22 (0.21 to 0.23) | 0.29 (0.28 to 0.29) |
 <!-- /table -->
 
 Both versions gave exactly the same damage for the same plan, because they share the business logic and the engine controls the backup points. The recovery times are close, and restarting the app takes most of the time in both.
@@ -294,8 +294,8 @@ Backups of files, queue and PostgreSQL are encrypted (AES-256-GCM) before they a
 <!-- table:live -->
 | Deployment | Live runs | Same problems as at backup start | Same as at backup end | Records differing from start | Records differing from end | Largest score difference from start | Real total score | Files backup (s) | Writes during files backup |
 |---|---|---|---|---|---|---|---|---|---|
-| public | 20 | 8 | 0 | 1.0 (0.0 to 2.0) | 7.5 (6.0 to 9.0) | 9 | 586 (510 to 687) | 0.47 (0.25 to 0.66) | 28.0 (21.5 to 36.2) |
-| private | 20 | 6 | 0 | 2.0 (0.0 to 4.2) | 4.0 (2.0 to 7.0) | 13 | 502 (448 to 580) | 0.29 (0.17 to 0.52) | 17.0 (7.8 to 29.8) |
+| public | 20 | 18 | 1 | 0.0 (0.0 to 0.0) | 3.0 (3.0 to 4.2) | 1 | 522 (476 to 594) | 0.12 (0.11 to 0.13) | 21.0 (17.8 to 24.2) |
+| private | 20 | 7 | 4 | 1.0 (0.0 to 1.0) | 1.0 (1.0 to 2.0) | 10 | 502 (449 to 580) | 0.18 (0.16 to 0.20) | 8.0 (2.0 to 13.2) |
 <!-- /table -->
 
 Customers kept writing during the backups, 40 times faster than real time. The fast engine was asked twice: once as if every backup had happened at its start, and once at its end. The prediction for the start was the better one. In some runs it found exactly the same problems as the real restore.
@@ -358,12 +358,12 @@ store's own consistent backup. A *naive export* reads the rows page by page, as 
 <!-- table:e8 -->
 | Deployment | Backup | Runs | Longest backup (s) | Writes meanwhile | Torn problems | Broken rules | Broken rules predicted |
 |---|---|---|---|---|---|---|---|
-| public | snapshot, 1 s | 8 | 1.1 (1.0 to 2.3) | 76 (64 to 106) | 0.0 (0.0 to 0.0) | 47.5 (46.0 to 50.0) | 47.5 (46.0 to 50.2) |
-| public | snapshot, 6 s | 8 | 6.1 (6.0 to 6.2) | 362 (326 to 386) | 0.0 (0.0 to 0.0) | 47.5 (46.0 to 49.0) | 48.0 (46.0 to 49.0) |
-| public | naive export, 6 s | 8 | 6.1 (6.0 to 6.2) | 351 (290 to 390) | 14.0 (12.2 to 15.5) | 52.0 (51.8 to 57.5) | 48.0 (47.8 to 50.2) |
-| private | snapshot, 1 s | 8 | 1.9 (1.1 to 2.4) | 132 (83 to 159) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.2) | 45.5 (42.2 to 48.2) |
-| private | snapshot, 6 s | 8 | 6.1 (6.0 to 6.1) | 404 (362 to 438) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.0) | 45.5 (42.2 to 48.2) |
-| private | naive export, 6 s | 8 | 6.2 (6.1 to 6.2) | 407 (370 to 454) | 34.5 (30.5 to 39.0) | 62.0 (55.0 to 64.2) | 45.5 (42.2 to 48.2) |
+| public | snapshot, 1 s | 8 | 1.0 (1.0 to 1.0) | 66 (62 to 73) | 0.0 (0.0 to 0.0) | 47.5 (46.0 to 48.2) | 47.5 (46.0 to 48.2) |
+| public | snapshot, 6 s | 8 | 6.0 (6.0 to 6.0) | 390 (354 to 400) | 0.0 (0.0 to 0.0) | 47.5 (45.2 to 48.2) | 47.5 (45.2 to 48.2) |
+| public | naive export, 6 s | 8 | 6.0 (6.0 to 6.0) | 390 (355 to 404) | 14.5 (12.5 to 15.5) | 54.0 (51.0 to 57.5) | 47.5 (46.0 to 48.2) |
+| private | snapshot, 1 s | 8 | 1.0 (1.0 to 1.0) | 75 (64 to 84) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.0) | 45.5 (42.2 to 48.0) |
+| private | snapshot, 6 s | 8 | 6.0 (6.0 to 6.0) | 400 (361 to 428) | 0.0 (0.0 to 0.0) | 45.5 (42.2 to 48.0) | 45.5 (42.2 to 48.0) |
+| private | naive export, 6 s | 8 | 6.0 (6.0 to 6.0) | 400 (361 to 429) | 34.0 (30.8 to 39.0) | 61.0 (55.0 to 63.5) | 45.5 (42.2 to 48.0) |
 <!-- /table -->
 
 - **A slow snapshot is harmless.** It caused no torn problem in any of the 32 runs, although customers made hundreds of writes meanwhile. Its content is fixed at the start, however long the copy takes.
@@ -381,10 +381,10 @@ The private app ran on a real one-node Kubernetes cluster (k3s in Docker). The s
 <!-- table:e9_scaling -->
 | Worker pods | Seconds | Speed-up | Broken rules |
 |---|---|---|---|
-| 1 | 37.7 (37.5 to 37.9) | 1.0x | 0 |
-| 2 | 18.9 (18.9 to 18.9) | 2.0x | 0 |
-| 4 | 9.5 (9.5 to 9.5) | 4.0x | 0 |
-| 8 | 4.7 (4.6 to 4.7) | 8.1x | 0 |
+| 1 | 38.3 (38.0 to 38.7) | 1.0x | 0 |
+| 2 | 19.2 (18.9 to 19.5) | 2.0x | 0 |
+| 4 | 9.6 (9.6 to 9.7) | 4.0x | 0 |
+| 8 | 4.8 (4.8 to 4.8) | 7.9x | 0 |
 <!-- /table -->
 
 Eight workers finish the waiting orders eight times faster than one. This is so regular because the invented delay dominates. It shows that the queue shares out the work well. It does not show how many workers the stores could serve. No rule was broken in any run.
@@ -392,29 +392,32 @@ Eight workers finish the waiting orders eight times faster than one. This is so 
 <!-- table:e9_failover -->
 | Idempotency key | Runs | Pods killed | Orders finished | Double charges | Other broken rules | Seconds |
 |---|---|---|---|---|---|---|
-| off | 5 | 35 | 800 of 800 | 23 | 0 | 17.2 (17.1 to 17.2) |
-| on | 5 | 35 | 800 of 800 | 0 | 0 | 16.9 (16.3 to 17.1) |
+| off | 5 | 35 | 800 of 800 | 14 | 0 | 17.3 (17.3 to 17.7) |
+| on | 5 | 35 | 800 of 800 | 0 | 0 | 17.1 (16.9 to 17.4) |
 <!-- /table -->
 
-During the work, one of four workers was killed every two seconds. Kubernetes replaced it and RabbitMQ delivered its message again, so **no order was lost**. Without the idempotency key, 23 customers were charged twice. With the key, none were. The same weakness as after a restore therefore
+During the work, one of four workers was killed every two seconds. Kubernetes replaced it and RabbitMQ delivered its message again, so **no order was lost**. Without the idempotency key, 14 customers were charged twice. With the key, none were. The same weakness as after a restore therefore
 also appears after an ordinary crash.
 
 <!-- table:e9_autoscaling -->
 | Seconds of load | API pods | Requests per second | Median response (ms) |
 |---|---|---|---|
-| 10 | 1 | 349 | 86 |
-| 20 | 1 | 352 | 86 |
-| 30 | 1 | 342 | 87 |
-| 40 | 1 | 352 | 85 |
-| 50 | 4 | 648 | 16 |
-| 60 | 4 | 1128 | 4 |
-| 70 | 4 | 1014 | 4 |
-| 80 | 4 | 1069 | 6 |
-| 90 | 4 | 1224 | 5 |
-| 100 | 4 | 1082 | 6 |
+| 10 | 1 | 416 | 81 |
+| 20 | 1 | 397 | 82 |
+| 30 | 1 | 394 | 83 |
+| 40 | 4 | 954 | 4 |
+| 50 | 4 | 1284 | 3 |
+| 60 | 4 | 1228 | 3 |
+| 70 | 4 | 1225 | 3 |
+| 80 | 4 | 1152 | 4 |
+| 90 | 4 | 1179 | 6 |
+| 100 | 4 | 1306 | 3 |
 <!-- /table -->
 
-24 clients sent requests without a pause. The autoscaler went from one to four API pods after about 40 seconds. Throughput roughly tripled, and no request failed. All pods share one laptop, so more pods would not help for ever.
+24 clients sent requests without a pause. The autoscaler went from one to four API pods after about 30 seconds. Throughput roughly tripled, and no request failed. All pods share one laptop, so more pods would not help for ever.
+
+**Scaling first broke the database.** In an earlier run, 879 requests failed as soon as the new pods started. Each pod opened 24 database connections, so four pods needed 96 of the 100 that PostgreSQL allows. The log showed 887 refused connections. A first repetition had shown no error, only because fewer other
+connections were open at that moment. Now each pod may use 12 connections, and the busiest moment needed 50. A test checks this limit.
 
 ## 6. Limitations
 

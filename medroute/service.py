@@ -75,7 +75,8 @@ def run_api():
     app.post("/restart")(lambda: admin(state, "POST", "/restart"))
 
     # Each thread keeps its own connections and opens them before the first customer arrives.
-    pool = ThreadPoolExecutor(12, initializer=ctx.b.connect)
+    threads = int(os.environ.get("SR_API_THREADS", 12))
+    pool = ThreadPoolExecutor(threads, initializer=ctx.b.connect)
 
     @app.post("/requests/{kind}")
     async def request(kind: str, body: dict):
@@ -86,8 +87,8 @@ def run_api():
         state["requests"] += 1
         return {"ok": True}
 
-    barrier = threading.Barrier(13)
-    for _ in range(12):
+    barrier = threading.Barrier(threads + 1)
+    for _ in range(threads):
         pool.submit(barrier.wait)
     barrier.wait()  # all threads are connected
     if "outbox" in ctx.options:

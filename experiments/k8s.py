@@ -24,6 +24,8 @@ from .common import save_part, spread, write_csv
 STEP_SECONDS = 0.15  # invented duration of every write of a worker, stands for a slow payment company
 SCALING_ORDERS, FAILOVER_ORDERS = 80, 160
 REPEATS = 5
+API_THREADS = 6  # each thread holds two database connections, and PostgreSQL allows only 100 in total
+WORKERS = 4
 
 
 def sh(*args, data=None):
@@ -67,7 +69,7 @@ def deploy(dep):
     env = {"SR_PG_DSN": f"postgresql://medroute:{pw['POSTGRES_PASSWORD']}@postgres:5432", "SR_S3_URL": "https://seaweedfs:8333",
            "SR_S3_KEY": pw["S3_KEY"], "SR_S3_SECRET": pw["S3_SECRET"], "SR_CA_FILE": "/ca/ca.crt",
            "SR_RABBIT_URL": f"amqps://medroute:{pw['RABBITMQ_PASSWORD']}@rabbitmq:5671/%2F",
-           "SR_LEDGER_URL": "http://ledger:8000", "SR_RECORDER_URL": "http://recorder:8000", "SR_STEP_SECONDS": str(STEP_SECONDS)}
+           "SR_LEDGER_URL": "http://ledger:8000", "SR_RECORDER_URL": "http://recorder:8000", "SR_STEP_SECONDS": str(STEP_SECONDS), "SR_API_THREADS": str(API_THREADS)}
     docs[1:1] = [{"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "app", "namespace": "medroute"}, "stringData": env},
                  {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "ca", "namespace": "medroute"},
                   "data": {"ca.crt": (ROOT / "var" / "ca.crt").read_text()}}]
@@ -139,7 +141,7 @@ def failover(dep):
     for repeat in range(REPEATS):
         for options in ((), ("idempotency",)):
             ids = backlog(dep, FAILOVER_ORDERS, options)
-            scale("worker", 4)
+            scale("worker", WORKERS)
             killed, done = 0, threading.Event()
 
             def chaos():
@@ -175,6 +177,7 @@ def autoscaling(dep, seconds=100):
     dep.reset()
     dep.set_options(())
     dep.backend.ledger.new_account()
+    scale("worker", WORKERS)  # they need database connections too
     kubectl("rollout", "restart", "deployment/api")
     kubectl("rollout", "status", "deployment/api", "--timeout=120s")
     # The old pod must be gone, otherwise the first requests still reach it while it shuts down
@@ -201,8 +204,11 @@ def autoscaling(dep, seconds=100):
                 http._local.__dict__["pool"] = {}
     threads = [threading.Thread(target=client, args=(c,)) for c in range(24)]
     [t.start() for t in threads]
-    track = []
+    track, peak = [], []
+    pg = dep.backend.pg["orders"].conn
+    limit = int(pg.execute("select current_setting('max_connections') as n").fetchone()["n"])
     while time.monotonic() - t0 < seconds:
+        peak.append(pg.execute("select count(*) as n from pg_stat_activity where backend_type = 'client backend'").fetchone()["n"])
         track.append((time.monotonic() - t0, len(pods("api"))))
         time.sleep(1)
     stop.set()
@@ -216,7 +222,8 @@ def autoscaling(dep, seconds=100):
                      "median_ms": 1000 * sorted(lat)[len(lat) // 2] if lat else None})
         print("autoscaling", rows[-1], flush=True)
     write_csv("e9_autoscaling", rows)
-    return {"rows": rows, "errors": len(errors), "first_errors": errors[:3], "last_errors": errors[-2:], "requests": len(times), "clients": len(threads)}
+    return {"rows": rows, "errors": len(errors), "first_errors": errors[:3], "last_errors": errors[-2:], "requests": len(times), "clients": len(threads),
+            "database_connections": max(peak), "database_limit": limit}
 
 
 def main():

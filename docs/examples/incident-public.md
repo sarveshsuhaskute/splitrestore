@@ -2,14 +2,14 @@
 
 **Result: FAIL**
 
-23 broken rules affect the orders of 21 customers. 227 records written after the backups are missing. The total damage score is 386.
+25 broken rules affect the orders of 23 customers. 229 records written after the backups are missing. The total damage score is 392.
 
 ## Targets
 
 | Target | Limit | Measured | Result |
 |---|---|---|---|
 | RPO (data loss) | 10 min | 12.1 min (files) | FAIL |
-| RTO (recovery time) | 60 s | 3.8 s | PASS |
+| RTO (recovery time) | 60 s | 3.3 s | PASS |
 
 ## Timeline
 
@@ -18,22 +18,26 @@
 - 10:18:55 Backup of sensors taken
 - 10:19:55 Backup of orders taken
 - 10:19:55 The queue is not backed up
-- 10:30:00 Disaster: orders, files, sensors and queue are destroyed
-- 10:30:00 All stores restored and app idle again after 3.8 real seconds
+- 10:30:01 Disaster: orders, files, sensors and queue are destroyed
+- 10:30:01 All stores restored and app idle again after 3.3 real seconds
 
 ## Impact
 
 | Category | Problems | Score |
 |---|---|---|
-| TORN: restored stores contradict each other | 3 | 11 |
+| TORN: restored stores contradict each other | 5 | 17 |
 | EXTERNAL: the app disagrees with the payment company | 18 | 90 |
 | UNFINISHED: work lost with its queue message | 2 | 6 |
 | LOST: written after the backup | 204 | 279 |
 
 ### Affected customers
 
+- **Tara Reddy** (order O-030)
+  - [TORN, severity 3] Order O-030 is completed, but its invoice is missing. The orders backup was taken at 10:19:55 and the files backup was taken at 10:17:55.
 - **Kabir Bose** (order O-032)
   - [TORN, severity 3] Order O-032 is completed, but its invoice is missing. The orders backup was taken at 10:19:55 and the files backup was taken at 10:17:55.
+- **Arjun Menon** (order O-033)
+  - [TORN, severity 3] Order O-033 is completed, but its invoice is missing. The orders backup was taken at 10:19:55 and the files backup was taken at 10:17:55.
 - **Neel Shah** (order O-034)
   - [TORN, severity 4] Order O-034 exists, but its prescription file is missing. The customer uploaded it at 10:18:39. The orders backup was taken at 10:19:55 and the files backup was taken at 10:17:55.
   - [UNFINISHED, severity 3] Order O-034 is paid but will never be processed. The payment company has already taken the money. The queue message for this job was waiting when the backups were taken, and the queue is not backed up, so no worker will ever finish it.
@@ -80,7 +84,7 @@
 ## Cause
 
 - The payment company was not affected by the disaster and still has its records. The orders backup was taken at 10:19:55. (18 problems)
-- The orders backup was taken at 10:19:55 and the files backup was taken at 10:17:55. (3 problems)
+- The orders backup was taken at 10:19:55 and the files backup was taken at 10:17:55. (5 problems)
 - The queue message for this job was waiting when the backups were taken, and the queue is not backed up, so no worker will ever finish it. (2 problems)
 
 ## Recommended action
@@ -97,14 +101,14 @@
 
 | Step | Seconds |
 |---|---|
-| wipe | 0.22 |
-| restore sensors | 0.08 |
-| restore orders | 0.09 |
-| restore files | 0.10 |
-| restore | 0.10 |
+| wipe | 0.08 |
+| restore orders | 0.05 |
+| restore sensors | 0.05 |
+| restore files | 0.12 |
+| restore | 0.13 |
 | repair | 0.00 |
-| restart | 3.44 |
+| restart | 2.99 |
 | finish work | 0.22 |
-| recovery | 3.76 |
+| recovery | 3.34 |
 
 _Virtual times come from the simulated clock. Real seconds were measured on a laptop and do not represent the performance of a real cloud._

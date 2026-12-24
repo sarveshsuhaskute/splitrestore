@@ -25,7 +25,7 @@
 
 - **Timeline** (traffic normal, seed 7): drag **Orders** to about 10:23:00 and press **Align all backups**. One order is stuck: Unfinished shows 1. Tick **Outbox**: Unfinished becomes 0, but External rises by one, because this customer is now
   charged twice. Tick **Idempotency key** as well, and the double charge is gone. This works for any aligned time from 10:22:30 to 10:23:51.
-- **Fixes and scaling:** show the table with 23 and 0 double charges after killed workers.
+- **Fixes and scaling:** show the table with 14 and 0 double charges after killed workers.
 
 ## If something fails
 

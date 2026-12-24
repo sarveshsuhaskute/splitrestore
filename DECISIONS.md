@@ -38,3 +38,4 @@
 | 34 | Kubernetes (k3s) runs in one container and only for experiment E9 | It needs a privileged container and more memory. The two normal deployments do not depend on it. |
 | 35 | In E9 every write of a worker takes 0.15 s longer | Without this invented delay one worker is already faster than the measurement, and scaling could not be seen. |
 | 36 | The first trial of E8 was thrown away | A pacing error let the naive export run up to 66 s instead of 6 s. |
+| 37 | Each API pod uses 6 threads and 12 database connections | With 12 threads, four pods used up PostgreSQL's 100 connections and requests failed. |

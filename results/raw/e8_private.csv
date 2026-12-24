@@ -1,25 +1,25 @@
 deployment,seed,backup,request_errors,recording_differences,torn,broken,broken_predicted,record_differences,seconds,writes_meanwhile
-private,5500,"snapshot, 1 s",0,0,0,40,40,0,1.0263,62
-private,5500,"snapshot, 6 s",0,0,0,40,40,0,6.0254,354
-private,5500,"naive export, 6 s",0,0,31,55,40,179,6.1584,356
-private,5501,"snapshot, 1 s",0,0,0,49,49,7,2.0657,161
-private,5501,"snapshot, 6 s",0,0,0,48,49,2,6.0765,423
-private,5501,"naive export, 6 s",0,0,32,64,49,206,6.4709,449
-private,5502,"snapshot, 1 s",0,0,0,34,34,14,2.8297,158
-private,5502,"snapshot, 6 s",0,0,0,34,34,6,6.1316,298
-private,5502,"naive export, 6 s",0,0,29,47,34,154,6.1457,304
-private,5503,"snapshot, 1 s",0,0,0,47,47,2,1.6549,133
-private,5503,"snapshot, 6 s",0,0,0,47,47,2,6.1208,427
-private,5503,"naive export, 6 s",0,0,37,63,47,201,6.194,428
-private,5504,"snapshot, 1 s",0,0,0,49,49,8,3.1895,202
-private,5504,"snapshot, 6 s",0,0,0,49,49,10,6.5409,489
-private,5504,"naive export, 6 s",0,0,45,71,50,219,6.3465,472
-private,5505,"snapshot, 1 s",0,0,0,48,48,1,1.111,52
-private,5505,"snapshot, 6 s",0,0,0,48,48,1,6.0463,364
-private,5505,"naive export, 6 s",0,0,37,65,48,160,6.2021,374
-private,5506,"snapshot, 1 s",0,0,0,44,44,0,2.25,132
-private,5506,"snapshot, 6 s",0,0,0,44,44,0,6.0223,386
-private,5506,"naive export, 6 s",0,0,26,55,44,180,6.033,386
-private,5507,"snapshot, 1 s",0,0,0,43,43,1,1.0253,90
-private,5507,"snapshot, 6 s",0,0,0,43,43,0,6.0244,469
-private,5507,"naive export, 6 s",0,0,45,61,43,243,6.0335,469
+private,5500,"snapshot, 1 s",0,0,0,40,40,0,1.0294,62
+private,5500,"snapshot, 6 s",0,0,0,40,40,0,6.0225,354
+private,5500,"naive export, 6 s",0,0,32,55,40,177,6.028,354
+private,5501,"snapshot, 1 s",0,0,0,48,48,0,1.0218,93
+private,5501,"snapshot, 6 s",0,0,0,48,48,0,6.0216,415
+private,5501,"naive export, 6 s",0,0,30,61,48,183,6.0358,415
+private,5502,"snapshot, 1 s",0,0,0,34,34,0,1.0191,65
+private,5502,"snapshot, 6 s",0,0,0,34,34,0,6.0237,302
+private,5502,"naive export, 6 s",0,0,31,48,34,156,6.022,302
+private,5503,"snapshot, 1 s",0,0,0,47,47,0,1.0238,80
+private,5503,"snapshot, 6 s",0,0,0,47,47,0,6.022,425
+private,5503,"naive export, 6 s",0,0,36,63,47,199,6.0349,425
+private,5504,"snapshot, 1 s",0,0,0,49,49,0,1.0174,82
+private,5504,"snapshot, 6 s",0,0,0,49,49,0,6.0232,439
+private,5504,"naive export, 6 s",0,0,45,68,49,208,6.0211,440
+private,5505,"snapshot, 1 s",0,0,0,48,48,0,1.0196,50
+private,5505,"snapshot, 6 s",0,0,0,48,48,0,6.0305,363
+private,5505,"naive export, 6 s",0,0,37,65,48,156,6.0208,363
+private,5506,"snapshot, 1 s",0,0,0,44,44,0,1.0162,70
+private,5506,"snapshot, 6 s",0,0,0,44,44,0,6.0187,386
+private,5506,"naive export, 6 s",0,0,26,55,44,180,6.0231,386
+private,5507,"snapshot, 1 s",0,0,0,43,43,1,1.0378,90
+private,5507,"snapshot, 6 s",0,0,0,43,43,0,6.0138,469
+private,5507,"naive export, 6 s",0,0,45,61,43,243,6.0418,469

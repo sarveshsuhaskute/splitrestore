@@ -41,3 +41,15 @@ def test_vault_refuses_changed_swapped_and_foreign_backups():
     for name, data, vault in (("a", sealed[:-1] + bytes([sealed[-1] ^ 1]), v), ("b", sealed, v), ("a", sealed, Vault("22" * 32))):
         with pytest.raises(BackupDamaged):
             vault.open(name, data)
+
+
+def test_the_scaled_app_cannot_exhaust_the_database():
+    """Happened in E9: four API pods with 12 threads each needed 96 of PostgreSQL's 100 connections."""
+    import yaml
+
+    from experiments.k8s import API_THREADS, WORKERS
+    from splitrestore.config import ROOT
+    docs = yaml.safe_load_all((ROOT / "infra/k8s/medroute.yaml").read_text().replace("__HOSTS__", "[]"))
+    pods = next(d for d in docs if d["kind"] == "HorizontalPodAutoscaler")["spec"]["maxReplicas"]
+    stores = 2
+    assert (pods * API_THREADS + WORKERS) * stores <= 0.7 * 97  # 3 of the 100 connections are reserved, and some must stay free

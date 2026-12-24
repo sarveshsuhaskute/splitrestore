@@ -25,6 +25,8 @@ END = lambda m: 100 * R["e2"]["normal_torn"]["methods"][m]["final_share"]["mean"
     (REPORT, f"guided search ended at {END('guided'):.1f} percent and AI-guided search at {END('ai'):.1f} percent"),
     (REPORT, f"falls from {ROWS['Alphabetical order']['broken']['mean']:.1f} for the best simple baseline to {ROWS['Recommended']['broken']['mean']:.1f}"),
     (REPORT, f"the alphabetical order with repair scores {REPAIR_ONLY:.1f}"),
+    (REPORT, "torn damage falls from {:.1f} to {:.1f}, but the total score rises from {:.1f} to {:.1f}".format(
+        *(ROWS[n][k]["median"] for k in ("torn", "total") for n in ("Alphabetical order", "All at the same instant (ideal)")))),
     (REPORT, f"({ROWS['All at the same instant (ideal)']['broken']['median']:.1f} against {ROWS['Alphabetical order']['broken']['median']:.1f})"),
     (REPORT, f"median {ROWS['Recommended']['no_prescription_count']['median']:.1f} per run, up to {ROWS['Recommended']['no_prescription_count']['max']:.0f}"),
     (REPORT, f"rank correlation {R['model']['median_rank_correlation_within_run_torn']:.2f}"),

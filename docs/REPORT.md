@@ -29,15 +29,34 @@ Every source below was opened on 24 December 2026.
 
 | Source | What was read | Main point | What this project adds |
 |---|---|---|---|
-| G. Pardon, C. Pautasso, O. Zimmermann, "Consistent Disaster Recovery for Microservices: the BAC Theorem", *IEEE Cloud Computing* 5(1), 49-59, 2018, [doi:10.1109/MCC.2018.011791714](https://doi.org/10.1109/MCC.2018.011791714) | **Abstract and bibliographic record only.** The full text is behind a paywall | When a whole microservice app is backed up, designers can have only two of three: backup, availability and consistency. They must plan for broken links, orphan state and missing state | Measures how much of this damage a concrete timing causes, instead of describing the trade-off in general |
+| G. Pardon, C. Pautasso, O. Zimmermann, "Consistent Disaster Recovery for Microservices: the BAC Theorem", *IEEE Cloud Computing* 5(1), 49-59, 2018, [doi:10.1109/MCC.2018.011791714](https://doi.org/10.1109/MCC.2018.011791714), [author's copy](http://www.pautasso.org/biblio-pdf/bac-theorem.pdf) | Full text, in the author's copy. The publisher's version is behind a paywall | A backup of a whole microservice app cannot keep both full availability and consistency. Independent backups lead to broken links, orphan state and missing state after a restore. The argument is an informal proof, and the paper reports no measurements | Measures how much of this damage a concrete timing causes, searches for the worst timing, and compares schedules. See section 2.1 |
 | M. Manouvrier, C. Pautasso, M. Rukoz, "Microservice Disaster Crash Recovery: A Weak Global Referential Integrity Management", ICCS 2020, [doi:10.1007/978-3-030-50417-5_36](https://doi.org/10.1007/978-3-030-50417-5_36), [open copy](https://pmc.ncbi.nlm.nih.gov/articles/PMC7302836/) | Full text (abstract, related work, conclusion in detail) | Services keep cached copies of the records they refer to. After one service crashes, its old backup is merged with newer copies from the others | Here all stores are lost together, so no cached copy survives. The surviving witness is an external payment ledger. Timing, queues and double charges are included |
 | P. Eberlein, V. Driesen (SAP SE), "Consistent restore across microservice persistencies", US patent 12,423,185 B2, granted 23 September 2025, [Google Patents](https://patents.google.com/patent/US12423185B2/en) | Abstract, summary and first claims | After a disruptive event, record identifiers are matched across the tables of apps and microservices, and records are deleted or regenerated until they agree | That method repairs data after a restore. This project measures damage for chosen timings before a disaster happens, searches for the worst one, and compares schedules on unseen runs |
 | AWS, "Restore testing", *AWS Backup Developer Guide*, [documentation](https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html) | The page | Runs restore jobs on a schedule, measures their duration, and offers an optional validation step that the customer supplies | Supplies such a validation for one app: rules that cover several stores, with explanations |
 
-No source listed for this project remained unopened, but the BAC paper was not read in full.
+No source listed for this project remained unopened.
 
 This project does not claim to be the first to study the problem. Its contribution is a working combination: event-log replay of any backup timing, a separation of
 timing damage from lost data and lost messages, a search for the worst timing, and a test of the recommended schedule on separate runs.
+
+### 2.1 The BAC theorem and our results
+
+The paper describes the problem in general. Our experiments show several of its points in numbers.
+
+| In the paper | In MedRoute | What we measured |
+|---|---|---|
+| **Broken link**: a restored record points to something that is gone | An order without its prescription, a completed order without its invoice | TORN |
+| **Orphan state**: a restored record that nothing refers to any more | An invoice without an order | TORN |
+| **Missing state**: one service does not know what a related service already did | An overheating alert, but the box is still marked safe | TORN, or UNFINISHED if the message was lost |
+| Bringing an old service up to date can repeat events and cause side effects | A restored queue message charges the customer again | EXTERNAL, rule `charged_once` |
+| Consistency needs a phase without updates | The write pause | E3: the pause works only if it lasts until the last backup has started |
+| Going back to the oldest backup gives consistency but loses more data | All stores at the instant at which the backup round starts | E3: torn damage falls from 11.0 to 0.0, but the total score rises from 286.0 to 329.7 |
+| Repair by asking an authoritative source for the missed events | The repair step, with the payment ledger as the source | E3: the largest improvement |
+
+Two points go beyond the paper. It does not treat a partner outside the app that was never restored, which is our EXTERNAL category. It also gives no way to tell damage from a timing gap apart from
+work that was lost with a queue message, which is our difference between TORN and UNFINISHED.
+
+The paper also says that the snapshots do not have to be taken at the same time, as long as the state of the whole app was consistent. This explains why a good backup order already helps in E1.
 
 ## 3. Architecture
 

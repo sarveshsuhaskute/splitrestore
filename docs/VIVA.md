@@ -86,7 +86,7 @@ On 30 unseen runs the mean damage from broken rules fell from 92.6 for the best 
 No. About 11 orders per run (median) still had no prescription file. No repair can recreate a file that is in no backup. These customers must upload it again.
 
 **26. Does it help to back up everything at the same instant?**
-It removes TORN damage completely. But the broken-rule score hardly changes (90.5 against 91.2), because more payments then have no order. That surprised me, and it shows that alignment alone is not the answer.
+It removes TORN damage completely. But the broken-rule score hardly changes (90.5 against 91.2), because more payments then have no order. That surprised me, and it shows that alignment alone is not the answer. The BAC paper mentions the same price in words: going back to the oldest backup is consistent but loses more data.
 
 **27. Does a short write pause help?**
 Only if it lasts until the last backup has started. It then removes TORN damage. It also delays customers' writes, and it does not help against EXTERNAL damage.
@@ -100,4 +100,4 @@ RPO is how much recent data we may lose, measured in time. RTO is how fast we mu
 No. The public version runs on Floci, a free local emulator, with real Lambda containers. The seconds I measured say nothing about real AWS.
 
 **30. Is this new? What did others do?**
-The problem is known. The BAC theorem describes the trade-off between backup, availability and consistency. A 2020 paper repairs broken links with cached copies. An SAP patent checks and repairs records after a restore. AWS Backup tests whether a restore works and how long it takes. My project adds a tool that measures the damage of a chosen timing, searches for the worst timing, and tests a schedule on unseen runs. I do not claim to be the first.
+The problem is known. The BAC theorem says that a backup of a whole microservice app cannot keep both full availability and consistency. It is an informal proof without measurements. It names the damage broken links, orphan state and missing state, which are mostly my TORN problems. A 2020 paper repairs broken links with cached copies. An SAP patent checks and repairs records after a restore. AWS Backup tests whether a restore works and how long it takes. My project adds a tool that measures the damage of a chosen timing, searches for the worst timing, and tests a schedule on unseen runs. I do not claim to be the first.

@@ -9,6 +9,7 @@
 - A cloud app keeps data in several stores
 - Each store is backed up at a slightly different time
 - After a restore, all services run, but the data can contradict itself
+- Known as the BAC theorem (Pardon, Pautasso, Zimmermann, 2018): a backup of the whole app cannot keep both full availability and consistency. We measure the damage
 - Example: "Box 18 is marked safe, but it overheated at 10:42."
 
 ## 3. The demo app: MedRoute

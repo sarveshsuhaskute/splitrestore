@@ -12,29 +12,32 @@ ROWS = {r["name"]: r for r in R["e3"]["rows"]}
 GAP = {g["gap_s"]: g for g in R["e1"]["by_gap"]}
 ORDER = lambda o: next(p for p in R["e1"]["torn_by_order"][o] if p["gap_s"] == 300)["median"]
 TESTS = lambda runs, m: R["e2"][runs]["methods"][m]["tests_needed"]["0.95"]["median_tests_all_runs"]
+NUM = lambda v: f"{v:g}"
+REPAIR_ONLY = next(c for c in R["e3"]["pause_curve"] if c["repair"] and c["pause_s"] == 0)["broken"]["mean"]
 END = lambda m: 100 * R["e2"]["normal_torn"]["methods"][m]["final_share"]["mean"]
 
 
 @pytest.mark.parametrize("doc,text", [
     (REPORT, f"median score of {GAP[300]['torn']['median']:.1f} with a five-minute gap"),
     (REPORT, f"60 seconds give a median score of {GAP[60]['torn']['median']:.1f} and 300 seconds give {GAP[300]['torn']['median']:.1f}"),
-    (REPORT, f"a median of {TESTS('small_torn', 'ai')} tests, against {TESTS('small_torn', 'guided')}"),
-    (REPORT, f"On normal runs it was {TESTS('normal_torn', 'ai')} against {TESTS('normal_torn', 'guided')}"),
+    (REPORT, f"a median of {NUM(TESTS('small_torn', 'ai'))} tests, against {NUM(TESTS('small_torn', 'guided'))}"),
+    (REPORT, f"On normal runs it was {NUM(TESTS('normal_torn', 'ai'))} against {NUM(TESTS('normal_torn', 'guided'))}"),
     (REPORT, f"guided search ended at {END('guided'):.1f} percent and AI-guided search at {END('ai'):.1f} percent"),
     (REPORT, f"falls from {ROWS['Alphabetical order']['broken']['mean']:.1f} for the best simple baseline to {ROWS['Recommended']['broken']['mean']:.1f}"),
+    (REPORT, f"the alphabetical order with repair scores {REPAIR_ONLY:.1f}"),
     (REPORT, f"({ROWS['All at the same instant (ideal)']['broken']['median']:.1f} against {ROWS['Alphabetical order']['broken']['median']:.1f})"),
     (REPORT, f"median {ROWS['Recommended']['no_prescription_count']['median']:.1f} per run, up to {ROWS['Recommended']['no_prescription_count']['max']:.0f}"),
     (REPORT, f"rank correlation {R['model']['median_rank_correlation_within_run_torn']:.2f}"),
     (REPORT, f"reduces the mean by {100 * next(r for r in R['e6'] if r['weights'] == 'all equal')['recommended_reduction']:.0f} percent"),
     (REPORT, f"money first by {100 * next(r for r in R['e6'] if r['weights'] == 'money first')['recommended_reduction']:.0f} percent"),
-    (VIVA, f"needed {TESTS('small_torn', 'ai')} tests (median)"),
-    (VIVA, f"Guided search needed {TESTS('small_torn', 'guided')}"),
+    (VIVA, f"needed {NUM(TESTS('small_torn', 'ai'))} tests (median)"),
+    (VIVA, f"Guided search needed {NUM(TESTS('small_torn', 'guided'))}"),
     (VIVA, f"has an R² of {R['model']['r2_torn']:.3f}, and the ranking inside one run is weaker ({R['model']['median_rank_correlation_within_run_torn']:.2f})"),
     (VIVA, f"An R² of {R['model']['r2_total']:.3f}"),
     (VIVA, f"from {ROWS['Alphabetical order']['broken']['mean']:.1f} for the best simple baseline to {ROWS['Recommended']['broken']['mean']:.1f}"),
     (SLIDES, f"median torn score {GAP[300]['torn']['median']:.1f}"),
     (SLIDES, f"{ORDER('files>sensors>orders'):.1f} for the worst order, {ORDER('sensors>orders>files'):.1f} for the best"),
-    (SLIDES, f"AI-guided {TESTS('small_torn', 'ai')}, guided {TESTS('small_torn', 'guided')}"),
+    (SLIDES, f"AI-guided {NUM(TESTS('small_torn', 'ai'))}, guided {NUM(TESTS('small_torn', 'guided'))}"),
 ])
 def test_quoted_numbers_match_the_results(doc, text):
     assert text in doc

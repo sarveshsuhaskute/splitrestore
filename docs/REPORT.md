@@ -169,21 +169,21 @@ Backing up files first and orders last is the worst order, because the restored 
 <!-- table:e2 -->
 | Runs | Method | 10 tests | 25 tests | 50 tests | 100 tests | End | Runs reaching 95% | Median tests to 95% | Seconds |
 |---|---|---|---|---|---|---|---|---|---|
-| Small runs, torn damage | AI-guided | 78% | 93% | 96% | 99% | 99.8% | 20 of 20 | 22 | 1.06 |
-| Small runs, torn damage | AI ranking only | 78% | 78% | 78% | 80% | 79.6% | 4 of 20 | not reached in most runs | 0.18 |
-| Small runs, torn damage | Guided | 50% | 78% | 91% | 98% | 99.4% | 19 of 20 | 48 | 0.14 |
-| Small runs, torn damage | Random | 45% | 53% | 66% | 73% | 80.4% | 3 of 20 | not reached in most runs | 0.19 |
-| Small runs, total damage | AI-guided | 91% | 100% | 100% | 100% | 100.0% | 20 of 20 | 21 | 2.32 |
-| Small runs, total damage | AI ranking only | 91% | 91% | 91% | 92% | 92.2% | 6 of 20 | not reached in most runs | 0.25 |
-| Small runs, total damage | Guided | 71% | 94% | 99% | 100% | 100.0% | 20 of 20 | 26 | 0.14 |
-| Small runs, total damage | Random | 69% | 76% | 80% | 87% | 89.9% | 6 of 20 | not reached in most runs | 0.15 |
-| Normal runs, torn damage | AI-guided | 83% | 83% | 95% | 97% | 98.9% | 18 of 20 | 50 | 1.57 |
-| Normal runs, torn damage | AI ranking only | 83% | 83% | 83% | 83% | 82.5% | 1 of 20 | not reached in most runs | 1.24 |
-| Normal runs, torn damage | Guided | 34% | 67% | 80% | 86% | 99.4% | 20 of 20 | 107 | 1.16 |
-| Normal runs, torn damage | Random | 39% | 52% | 58% | 70% | 80.8% | 0 of 20 | not reached in most runs | 1.16 |
+| Small runs, torn damage | AI-guided | 78% | 93% | 96% | 99% | 99.8% | 20 of 20 | 22 | 0.31 |
+| Small runs, torn damage | AI ranking only | 78% | 78% | 78% | 80% | 79.6% | 4 of 20 | not reached in most runs | 0.05 |
+| Small runs, torn damage | Guided | 50% | 78% | 91% | 98% | 99.4% | 19 of 20 | 48 | 0.04 |
+| Small runs, torn damage | Random | 45% | 53% | 66% | 73% | 80.4% | 3 of 20 | not reached in most runs | 0.04 |
+| Small runs, total damage | AI-guided | 91% | 100% | 100% | 100% | 100.0% | 20 of 20 | 21 | 0.33 |
+| Small runs, total damage | AI ranking only | 91% | 91% | 91% | 92% | 92.2% | 6 of 20 | not reached in most runs | 0.06 |
+| Small runs, total damage | Guided | 71% | 94% | 99% | 100% | 100.0% | 20 of 20 | 25.5 | 0.04 |
+| Small runs, total damage | Random | 69% | 76% | 80% | 87% | 89.9% | 6 of 20 | not reached in most runs | 0.04 |
+| Normal runs, torn damage | AI-guided | 83% | 83% | 95% | 97% | 98.9% | 18 of 20 | 48.5 | 0.48 |
+| Normal runs, torn damage | AI ranking only | 83% | 83% | 83% | 83% | 82.5% | 1 of 20 | not reached in most runs | 0.39 |
+| Normal runs, torn damage | Guided | 34% | 67% | 80% | 86% | 99.4% | 20 of 20 | 99.5 | 0.36 |
+| Normal runs, torn damage | Random | 39% | 52% | 58% | 70% | 80.8% | 0 of 20 | not reached in most runs | 0.36 |
 <!-- /table -->
 
-- **AI helps when tests are few.** For torn damage on small runs, AI-guided search reached 95 percent of the worst case with 22 tests (median) and guided search with 48. On normal runs it was 50 against 107.
+- **AI helps when tests are few.** For torn damage on small runs, AI-guided search reached 95 percent of the worst case with 22 tests (median) and guided search with 48. On normal runs it was 48.5 against 99.5.
 - **AI does not help when tests are plentiful.** On normal runs guided search ended at 99.4 percent and AI-guided search at 98.9 percent.
 - **The model alone is not enough.** Testing only its highest-ranked plans stopped near 80 percent, about as good as random search in the end.
 - **A plan test is cheap here.** AI-guided search needs five to eight times as many seconds per run on small logs, although it needs fewer tests. Its advantage matters when a test is expensive, as with the real engine.
@@ -205,7 +205,7 @@ Recommended: **orders, then sensors, then files, 60 seconds apart, with a repair
 | Recommended | orders > sensors > files, 60 s apart, repair step | 44.7 (33.7 to 57.0) | 46.7 | 11.2 (8.4 to 14.2) | 11.2 (8.4 to 14.2) | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 201.3 (158.6 to 232.4) | 0 |
 <!-- /table -->
 
-The mean broken-rule score falls from 92.6 for the best simple baseline to 46.7, which is 50 percent less. Everything that remains is one problem: orders that were rebuilt from the ledger but have no prescription file (median 11.2 per run, up to 21).
+The mean broken-rule score falls from 92.6 for the best simple baseline to 46.7, which is 50 percent less, and it is lower in all 30 runs. More than half of the improvement comes from the repair step: the alphabetical order with repair scores 64.3. The better order brings the rest. Everything that remains is one problem: orders that were rebuilt from the ledger but have no prescription file (median 11.2 per run, up to 21).
 
 **Backing up at the same instant is not enough.** It removes all torn damage, but the broken-rule score stays the same (90.5 against 91.2). The backup point of the orders moves earlier, so more payments have no order.
 

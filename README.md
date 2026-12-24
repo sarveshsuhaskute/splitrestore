@@ -14,7 +14,7 @@ Course project for BCSE408L Cloud Computing (VIT) by Sarvesh Suhas Kute. All cus
 ## Quick start
 
 You need a Mac with Apple Silicon, [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running) and [uv](https://docs.astral.sh/uv/) (`brew install uv`).
-About 5 GB of free disk space and 6 GB of free memory are enough.
+Allow 12 GB of free disk space (images, build cache and Python packages) and 6 GB of free memory.
 
 ```bash
 make setup

@@ -17,14 +17,14 @@ export function Demo({ go }: Shared) {
   const [repair, setRepair] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
   const { data: s, error, reload } = useApi<State>(`/demo/${dep}`, undefined, 700)
-  const { data: all } = useApi<Record<string, Record<string, Health>>>('/overview', undefined, 3000)
+  const { data: all, error: blind } = useApi<Record<string, Record<string, Health>>>('/overview', undefined, 3000)
   const at = s ? STAGES.indexOf(s.stage) : -1
   const step = async (name: string) => {
     setFailed(null)
     try { await api(`/demo/${dep}/${name}`, { repair }) } catch (e) { setFailed((e as Error).message) }
     reload()
   }
-  const health = all?.[dep]
+  const health = blind ? undefined : all?.[dep] // never show an old green light
   const up = health && Object.values(health).every((h) => h.ok)
   return (
     <>
@@ -58,7 +58,7 @@ export function Demo({ go }: Shared) {
           <section className="panel">
             <div className="row between"><h2>Service status</h2>{health && <Status ok={!!up}>{up ? 'All services green' : 'Services down'}</Status>}</div>
             {health ? <table className="stores"><tbody>{Object.entries(health).map(([n, h]) => <tr key={n}><td>{cap(n)}</td><td><Status ok={h.ok}>{h.ok ? 'Up' : 'Down'}</Status></td><td className="dim">{h.ok ? h.detail : 'Store is gone'}</td></tr>)}</tbody></table>
-              : <Loading what="service status" />}
+              : blind ? <Empty title="Status unknown">The control service does not answer.</Empty> : <Loading what="service status" />}
             {s.stage === 'restored' && up && <p><b>Every service reports success.</b> Is the data correct? Press "Reveal damage".</p>}
           </section>
         </div>

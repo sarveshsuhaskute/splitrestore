@@ -43,7 +43,8 @@ export function Overview() {
       <section className="panel scroll"><Architecture /></section>
       {error && <ErrorBox message={error} retry={reload} />}
       {!data && loading && <Loading what="the status of both deployments" />}
-      {data && <><div className="two"><Stores name="public" stores={data.public} /><Stores name="private" stores={data.private} /></div>
+      {error && data && <p>The status of the stores is unknown. It was last seen at {wall(data.checked_at)}.</p>}
+      {data && !error && <><div className="two"><Stores name="public" stores={data.public} /><Stores name="private" stores={data.private} /></div>
         <p className="dim">Checked at {wall(data.checked_at)}. "Up" only means that a store answers. It says nothing about whether its data is correct.</p></>}
     </>
   )

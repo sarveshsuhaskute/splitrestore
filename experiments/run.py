@@ -5,6 +5,7 @@ Each part writes its raw rows to results/raw and its aggregate to results/parts.
 import itertools
 import os
 import random
+import statistics
 import sys
 import time
 from collections import defaultdict
@@ -111,8 +112,9 @@ def e2():
             for goal in (0.95, 1.0):
                 hits = [next((r["tests"] for r in rs if r["share"] >= goal - 1e-9), None) for rs in runs.values()]
                 ok = [h for h in hits if h]
+                # Runs that never got there count as "more tests than the budget"
                 need[str(goal)] = {"reached": len(ok), "runs": len(hits),
-                                   "median_tests_all_runs": sorted(h or n + 1 for h in hits)[len(hits) // 2]}
+                                   "median_tests_all_runs": statistics.median(h or n + 1 for h in hits)}
             methods[m] = {"median": [c["median"] for c in curve], "q1": [c["q1"] for c in curve],
                           "q3": [c["q3"] for c in curve], "mean": [c["mean"] for c in curve], "tests_needed": need,
                           "final_share": curve[-1], "seconds": spread([rs[0]["seconds"] for rs in runs.values()])}

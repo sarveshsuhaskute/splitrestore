@@ -1,7 +1,7 @@
 # BCSE408L syllabus map
 
-The module titles below follow the usual structure of BCSE408L Cloud Computing. The official syllabus document was not available while this
-was written, so **check the titles against your course handout**. The files and features are exact.
+The module titles below follow the usual structure of BCSE408L Cloud Computing. The official syllabus could not be found online
+(VIT's page for it returned "not found" on 24 December 2026), so **check the titles against your course handout**. The files and features are exact.
 
 | Module | Where it is in this project |
 |---|---|

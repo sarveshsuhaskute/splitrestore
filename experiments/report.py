@@ -71,7 +71,7 @@ def e2(d):
             at = lambda i: f"{100 * r['mean'][i - 1]:.0f}%"
             n = r["tests_needed"]["0.95"]
             rows.append([title, label, at(10), at(25), at(50), at(100), f"{100 * r['final_share']['mean']:.1f}%", f"{n['reached']} of {n['runs']}",
-                         n["median_tests_all_runs"] if n["reached"] > n["runs"] / 2 else "not reached in most runs", f"{r['seconds']['median']:.2f}"])
+                         f"{n['median_tests_all_runs']:g}" if n["reached"] > n["runs"] / 2 else "not reached in most runs", f"{r['seconds']['median']:.2f}"])
         ax.set(title=title, xlabel="Plans tested", ylim=(0, 103))
     axes[0].set_ylabel("Share of the worst known score (mean, %)")
     axes[0].legend(loc="lower right")

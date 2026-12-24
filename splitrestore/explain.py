@@ -109,7 +109,7 @@ class Explainer:
                 gap = (log.end - plan.effective(plan.times["orders"])) / 1000
             else:
                 gap = None
-                why = f"It was written after the {STORE_NAME[stores[1]]} backup, which {self._backup(plan, stores[1])}."
+                why = f"The missing record was written after the {STORE_NAME[stores[1]]} backup, which {self._backup(plan, stores[1])}."
         who = self.customers.get(order_id, "")
         chain = [_event_view(e, cuts) for e in log.chain(missing.seq)] if missing else []
         return {"category": f.category, "rule": f.rule, "title": self.titles.get(f.rule, f.rule), "severity": f.severity,

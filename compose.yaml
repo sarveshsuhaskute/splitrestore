@@ -4,7 +4,49 @@ networks:
   net:
     name: splitrestore-net
 
+volumes:
+  ledger-data:
+  postgres-data:
+  seaweed-data:
+  tofu-data:
+
+x-app: &app
+  image: splitrestore-app:local
+  networks: [net]
+  restart: unless-stopped
+
+x-private-env: &private-env
+  SR_PG_DSN: postgresql://medroute:${POSTGRES_PASSWORD}@postgres:5432
+  SR_S3_URL: http://seaweedfs:8333
+  SR_S3_KEY: ${S3_KEY}
+  SR_S3_SECRET: ${S3_SECRET}
+  SR_RABBIT_URL: amqp://medroute:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+  SR_LEDGER_URL: http://ledger:8000
+  SR_RECORDER_URL: http://recorder:8000
+
+x-health: &health
+  interval: 10s
+  start_period: 90s
+  start_interval: 500ms
+  timeout: 3s
+  retries: 45
+
 services:
+  # ---- outside the app: survives every disaster ----
+  ledger:
+    <<: *app
+    command: uvicorn medroute.ledger_service:app --host 0.0.0.0 --port 8000 --log-level warning
+    environment: {LEDGER_DB: /data/ledger.db}
+    volumes: [ledger-data:/data]
+    ports: ["127.0.0.1:58100:8000"]
+    healthcheck: {<<: *health, test: [CMD, python, -c, "import urllib.request as u;u.urlopen('http://localhost:8000/health')"]}
+  recorder:
+    <<: *app
+    command: uvicorn splitrestore.recorder:app --host 0.0.0.0 --port 8000 --log-level warning
+    ports: ["127.0.0.1:58101:8000"]
+    healthcheck: {<<: *health, test: [CMD, python, -c, "import urllib.request as u;u.urlopen('http://localhost:8000/health')"]}
+
+  # ---- PUBLIC style: AWS emulator ----
   floci:
     image: floci/floci:2.7.0
     networks: [net]
@@ -17,3 +59,61 @@ services:
     volumes:
       # Floci starts one real container per Lambda environment, so it needs the Docker socket.
       - /var/run/docker.sock:/var/run/docker.sock
+  tofu:
+    # Configuration, Lambda package and provider are baked in: no project folder is mounted into a container.
+    image: splitrestore-tofu:local
+    profiles: [tools]
+    networks: [net]
+    volumes: [tofu-data:/state]
+
+  # ---- PRIVATE style: self-hosted ----
+  postgres:
+    image: postgres:17.12-alpine3.25
+    networks: [net]
+    environment: {POSTGRES_USER: medroute, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck: {<<: *health, test: [CMD, pg_isready, -U, medroute]}
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    networks: [net]
+    command: server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 -s3 -master.volumeSizeLimitMB=64 -volume.max=50
+    environment: {AWS_ACCESS_KEY_ID: "${S3_KEY}", AWS_SECRET_ACCESS_KEY: "${S3_SECRET}"}
+    volumes: [seaweed-data:/data]
+    ports: ["127.0.0.1:58333:8333"]
+    healthcheck: {<<: *health, test: [CMD-SHELL, "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]}
+  rabbitmq:
+    image: rabbitmq:4.3.9-management-alpine
+    networks: [net]
+    hostname: rabbitmq
+    environment: {RABBITMQ_DEFAULT_USER: medroute, RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"}
+    ports: ["127.0.0.1:55672:5672"]
+    healthcheck: {<<: *health, test: [CMD-SHELL, "nc -z 127.0.0.1 5672"]}
+  private-api:
+    <<: *app
+    command: python -m medroute.service api
+    environment: *private-env
+    ports: ["127.0.0.1:58200:8000"]
+  private-worker-1:
+    <<: *app
+    command: python -m medroute.service worker
+    environment: *private-env
+    ports: ["127.0.0.1:58201:8000"]
+  private-worker-2:
+    <<: *app
+    command: python -m medroute.service worker
+    environment: *private-env
+    ports: ["127.0.0.1:58202:8000"]
+
+  # ---- SplitRestore itself: API, risk model and dashboard ----
+  control:
+    <<: *app
+    image: splitrestore-control:local
+    command: uvicorn splitrestore.api:app --host 0.0.0.0 --port 8000 --log-level warning
+    environment:
+      <<: *private-env
+      SR_AWS_ENDPOINT: http://floci:4566
+      SR_PRIVATE_API: http://private-api:8000
+      SR_PRIVATE_WORKERS: http://private-worker-1:8000,http://private-worker-2:8000
+    ports: ["127.0.0.1:8090:8000"]
+    healthcheck: {<<: *health, test: [CMD, python, -c, "import urllib.request as u;u.urlopen('http://localhost:8000/api/health')"]}

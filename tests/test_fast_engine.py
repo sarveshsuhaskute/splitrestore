@@ -36,7 +36,7 @@ def test_backup_after_everything_is_clean(fe):
     # files backed up after the upload but before the invoice
     (P(15, 6, 15), {("torn", "completed_order_has_invoice")}),
     # orders backed up before the box was marked unsafe, sensors after the alert
-    (P(13, 15, 14), {("torn", "alerted_box_is_unsafe")} - set()),
+    (P(13, 15, 14), {("torn", "alerted_box_is_unsafe")}),
     # sensors backed up between hot reading and alert: the message is lost, no timing gap is to blame
     (P(12, 12, 12), {("unfinished", "hot_reading_has_alert")}),
     # everything at minute 5: the paid order is stuck because its message is gone
@@ -46,12 +46,7 @@ def test_backup_after_everything_is_clean(fe):
     (P(2, 15, 15), {("external", "payment_has_order"), ("torn", "invoice_has_order"), ("torn", "alerted_box_is_unsafe")}),
 ])
 def test_known_damage(fe, plan, expected):
-    out = fe.evaluate(plan)
-    got = rules(out)
-    if plan == P(13, 15, 14):  # the unsafe mark (minute 14) is inside the sensors backup time, so the gap is the cause
-        assert got == {("torn", "alerted_box_is_unsafe")}
-    else:
-        assert got == expected
+    assert rules(fe.evaluate(plan)) == expected
 
 
 def test_unfinished_work_completes_when_the_queue_is_backed_up(fe):

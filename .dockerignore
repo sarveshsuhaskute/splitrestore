@@ -1,0 +1,10 @@
+.venv
+.git
+**/node_modules
+**/__pycache__
+**/.terraform
+dashboard/dist
+var
+.env
+extras
+docs

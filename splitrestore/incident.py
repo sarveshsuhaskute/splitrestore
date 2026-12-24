@@ -53,9 +53,8 @@ def build(log, outcome, explained, sla, deployment, times=None, marks=None) -> d
     return {
         "title": f"Restore test: {deployment}", "deployment": deployment,
         "seed": log.meta.get("seed"), "result": "PASS" if passed else "FAIL",
-        "summary": f"{d.count} problems with a total damage score of {d.total}. "
-                   f"{len(affected)} customers' orders are contradictory, wrongly charged, stuck or incomplete. "
-                   f"{d.lost_records} records written after the backups are missing.",
+        "summary": f"{len(d.broken_rules)} broken rules affect the orders of {len({c for c, _ in affected})} customers. "
+                   f"{d.lost_records} records written after the backups are missing. The total damage score is {d.total}.",
         "counts": d.counts, "scores": d.scores, "total_score": d.total, "lost_records": d.lost_records,
         "sla": sla, "plan": plan.to_dict(), "plan_times": {s: clock(t) for s, t in plan.times.items()},
         "timeline": timeline, "recovery_steps_s": times or {},

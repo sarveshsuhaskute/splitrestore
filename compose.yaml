@@ -9,6 +9,8 @@ volumes:
   postgres-data:
   seaweed-data:
   tofu-data:
+  rabbit-data:
+  floci-data:
 
 x-app: &app
   image: splitrestore-app:local
@@ -59,6 +61,7 @@ services:
     volumes:
       # Floci starts one real container per Lambda environment, so it needs the Docker socket.
       - /var/run/docker.sock:/var/run/docker.sock
+      - floci-data:/app/data
   tofu:
     # Configuration, Lambda package and provider are baked in: no project folder is mounted into a container.
     image: splitrestore-tofu:local
@@ -87,6 +90,7 @@ services:
     image: rabbitmq:4.3.9-management-alpine
     networks: [net]
     hostname: rabbitmq
+    volumes: [rabbit-data:/var/lib/rabbitmq]
     environment: {RABBITMQ_DEFAULT_USER: medroute, RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"}
     ports: ["127.0.0.1:47672:5672"]
     healthcheck: {<<: *health, test: [CMD-SHELL, "nc -z 127.0.0.1 5672"]}

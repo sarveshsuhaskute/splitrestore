@@ -38,7 +38,8 @@ def disaster(a):
     items = Explainer(r.log, r.engine.truth).explain_all(r.real)
     rep = build(r.log, r.real, items, measure(r.log, r.plan, r.times["recovery"]), f"{a.deployment} deployment", r.times)
     print(rep["summary"])
-    for x in [x for x in items if not x["rule"].startswith("lost_")][:8]:
+    broken = [x for x in items if not x["rule"].startswith("lost_")]
+    for x in [x for c in ("torn", "external", "unfinished", "lost") for x in [y for y in broken if y["category"] == c][:3]]:
         print(f"  [{x['category']}] {x['customer']}: {x['what']} {x['why']}")
     out = ROOT / "var" / f"incident-{a.deployment}.md"
     out.parent.mkdir(exist_ok=True)

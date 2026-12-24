@@ -47,9 +47,9 @@ class Schedule:
 def baselines():
     d = settings()["schedule"]["store_backup_seconds"]
     return {
-        "Alphabetical order, one after another": Schedule(("files", "orders", "sensors"), d),
-        "Worst order, one after another": Schedule(("files", "sensors", "orders"), d),
-        "All at the same instant (ideal, not achievable without a pause)": Schedule(step_s=0),
+        "Alphabetical order": Schedule(("files", "orders", "sensors"), d),
+        "Files first, orders last": Schedule(("files", "sensors", "orders"), d),
+        "All at the same instant (ideal)": Schedule(step_s=0),
     }
 
 
@@ -77,7 +77,9 @@ class Bench:
             ds = [(fe.evaluate(schedule.plan(t)).damage, self.delayed(fe.log, schedule, t)) for t in ts]
             row = {"seed": seed, "total": st.mean(d.total for d, _ in ds), "count": st.mean(d.count for d, _ in ds),
                    "delayed_writes": st.mean(n for _, n in ds)}
-            row["contradictions"] = st.mean(d.total - d.scores["lost"] for d, _ in ds)
+            row["broken"] = st.mean(d.broken_score for d, _ in ds)
+            row["broken_count"] = st.mean(len(d.broken_rules) for d, _ in ds)
+            row["no_prescription_count"] = st.mean(d.by_rule().get("order_has_prescription", 0) for d, _ in ds)
             for c in CATEGORIES:
                 row[c] = st.mean(d.scores[c] for d, _ in ds)
                 row[f"{c}_count"] = st.mean(d.counts[c] for d, _ in ds)
@@ -92,7 +94,7 @@ class Bench:
     def summary(self, schedule):
         rows = self.rows(schedule)
         out = {**schedule.to_dict(), "seeds": len(rows)}
-        for k in ("contradictions", "total", "count", "delayed_writes", *CATEGORIES, *(f"{c}_count" for c in CATEGORIES)):
+        for k in ("broken", "broken_count", "no_prescription_count", "total", "count", "delayed_writes", *CATEGORIES, *(f"{c}_count" for c in CATEGORIES)):
             v = [r[k] for r in rows]
             q = st.quantiles(v, n=4) if len(v) > 1 else [v[0]] * 3
             out[k], out[f"{k}_q1"], out[f"{k}_q3"] = st.median(v), q[0], q[2]
@@ -113,17 +115,18 @@ def candidates():
 def recommend(bench, max_pause_s=None):
     """Pick a schedule within the pause limit.
 
-    The goal is the least damage from contradictions (torn, external and unfinished). LOST damage is shown but
-    not used for the choice: it depends on how old the backup is, and only more frequent backups reduce it.
+    The goal is the least damage from broken rules, whatever their category. Records that are simply gone are shown
+    in the total but not used for the choice: they depend on how old the backup is, and only more frequent backups
+    help. A rebuilt order without its prescription is a broken rule and does count, although its cause is lost data.
     Schedules within 2 percent of the best count as equal. Among them the shortest pause wins, then the one
     with fewer extra steps, then the least total damage.
     """
     limit = settings()["schedule"]["max_pause_seconds"] if max_pause_s is None else max_pause_s
     table = [(s, bench.summary(s)) for s in candidates() if s.pause_s <= limit]
-    best = min(r["contradictions_mean"] for _, r in table)
-    close = [(s, r) for s, r in table if r["contradictions_mean"] <= best * 1.02 + 0.05]
+    best = min(r["broken_mean"] for _, r in table)
+    close = [(s, r) for s, r in table if r["broken_mean"] <= best * 1.02 + 0.05]
     pick = min(close, key=lambda x: (x[0].pause_s, x[0].queue, x[0].repair, x[1]["total_mean"]))
-    return pick[0], sorted((r for _, r in table), key=lambda r: (r["contradictions_mean"], r["total_mean"]))
+    return pick[0], sorted((r for _, r in table), key=lambda r: (r["broken_mean"], r["total_mean"]))
 
 
 def pause_curve(bench, schedule):

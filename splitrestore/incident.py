@@ -17,9 +17,11 @@ def actions(damage, plan, sla) -> list[str]:
     if c["torn"]:
         out.append("Take the backups closer together, or hold writes until the last backup has started. "
                    "A pause that ends earlier can make the damage worse.")
+    if any(f.rule == "order_has_prescription" for f in damage.findings):
+        out.append("Ask the affected customers to upload their prescription again. No repair can recreate this file.")
     if c["unfinished"]:
         out.append("Put stuck orders back into the queue. Consider backing up the queue or using a transactional outbox.")
-    if not plan.repair and damage.count > c["lost"]:
+    if not plan.repair and damage.broken_rules:
         out.append("Run the repair step after the restore and before the app restarts.")
     if not sla["rpo"]["pass"]:
         out.append(f"Back up more often: the oldest backup ({sla['rpo']['store']}) was "
@@ -44,15 +46,15 @@ def build(log, outcome, explained, sla, deployment, times=None, marks=None) -> d
                                                          f"{sla['rto']['measured_s']:.1f} real seconds"})
     affected = {}
     for x in explained:
-        if x["category"] != "lost" and x["customer"]:
+        if not x["rule"].startswith("lost_") and x["customer"]:
             affected.setdefault((x["customer"], x["order_id"]), []).append(x)
-    causes = Counter(x["why"] for x in explained if x["category"] != "lost")
-    passed = d.count == d.counts["lost"] and sla["rpo"]["pass"] and sla["rto"]["pass"] is not False
+    causes = Counter(x["why"] for x in explained if not x["rule"].startswith("lost_"))
+    passed = not d.broken_rules and sla["rpo"]["pass"] and sla["rto"]["pass"] is not False
     return {
         "title": f"Restore test of the {deployment} deployment", "deployment": deployment,
         "seed": log.meta.get("seed"), "result": "PASS" if passed else "FAIL",
         "summary": f"{d.count} problems with a total damage score of {d.total}. "
-                   f"{len(affected)} customers' orders are contradictory, wrongly charged or stuck. "
+                   f"{len(affected)} customers' orders are contradictory, wrongly charged, stuck or incomplete. "
                    f"{d.lost_records} records written after the backups are missing.",
         "counts": d.counts, "scores": d.scores, "total_score": d.total, "lost_records": d.lost_records,
         "sla": sla, "plan": plan.to_dict(), "plan_times": {s: clock(t) for s, t in plan.times.items()},

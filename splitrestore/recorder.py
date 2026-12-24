@@ -13,8 +13,9 @@ lock = threading.Lock()
 runs = {}
 
 
-def vtime(run, wall=None):
-    return int(((wall or time.time()) - run["started"]) * 1000 * run["speed"])
+def vtime(run):
+    """Uses the monotonic clock: the wall clock of a virtual machine can jump backwards."""
+    return int((time.monotonic() - run["started"]) * 1000 * run["speed"])
 
 
 @app.get("/health")
@@ -25,7 +26,7 @@ def health():
 @app.post("/runs/{name}/start")
 def start(name: str, body: dict):
     with lock:
-        runs[name] = {"started": time.time(), "speed": body.get("speed", 1), "meta": body.get("meta", {}),
+        runs[name] = {"started": time.monotonic(), "speed": body.get("speed", 1), "meta": body.get("meta", {}),
                       "active": True, "events": [], "marks": []}
     return {"ok": True}
 

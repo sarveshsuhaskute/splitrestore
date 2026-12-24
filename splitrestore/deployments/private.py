@@ -35,7 +35,7 @@ class PrivateDeployment(Deployment):
             assert_owned(n)
 
     def admin(self):
-        return psycopg.connect(f"{self.dsn}/medroute", autocommit=True, connect_timeout=5)
+        return psycopg.connect(f"{self.dsn}/medroute", autocommit=True, connect_timeout=30)
 
     # ---- app ----
     def _status(self, url):
@@ -132,7 +132,7 @@ class PrivateDeployment(Deployment):
             return len(msgs)
         # One repeatable-read transaction: all tables of this database are saved as of the same instant.
         dump, n = {}, 0
-        with psycopg.connect(f"{self.dsn}/{DATABASES[store]}", connect_timeout=5) as c:
+        with psycopg.connect(f"{self.dsn}/{DATABASES[store]}", connect_timeout=30) as c:
             c.execute("set transaction isolation level repeatable read, read only")
             for kind in KINDS[store]:
                 table = TABLES[kind][0]
@@ -159,7 +159,7 @@ class PrivateDeployment(Deployment):
             self._create_queue()
             return self.load("queue", self.get_backup(f"{backup_id}/queue"))
         self._create_db(store)
-        with psycopg.connect(f"{self.dsn}/{DATABASES[store]}", connect_timeout=5) as c:
+        with psycopg.connect(f"{self.dsn}/{DATABASES[store]}", connect_timeout=30) as c:
             for table, data in self.get_backup(f"{backup_id}/{store}").items():
                 with c.cursor().copy(f"copy {table} from stdin") as cp:
                     cp.write(base64.b64decode(data))

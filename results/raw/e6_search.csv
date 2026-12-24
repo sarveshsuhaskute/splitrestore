@@ -1,0 +1,121 @@
+seed,profile,weights,random,guided
+4000,low,default,16,18
+4001,low,default,12,17
+4002,low,default,17,21
+4003,low,default,35,38
+4004,low,default,20,31
+4005,low,default,11,14
+4006,low,default,14,17
+4007,low,default,24,28
+4008,low,default,28,35
+4009,low,default,21,24
+4010,low,default,14,21
+4011,low,default,21,31
+4012,low,default,31,40
+4013,low,default,9,18
+4014,low,default,20,31
+4015,low,default,14,14
+4016,low,default,45,45
+4017,low,default,13,18
+4018,low,default,14,17
+4019,low,default,17,32
+4000,normal,default,37,44
+4001,normal,default,36,76
+4002,normal,default,31,58
+4003,normal,default,30,41
+4004,normal,default,51,73
+4005,normal,default,40,72
+4006,normal,default,30,50
+4007,normal,default,42,49
+4008,normal,default,22,48
+4009,normal,default,41,53
+4010,normal,default,41,74
+4011,normal,default,73,78
+4012,normal,default,27,41
+4013,normal,default,49,59
+4014,normal,default,21,34
+4015,normal,default,44,63
+4016,normal,default,28,43
+4017,normal,default,21,29
+4018,normal,default,20,31
+4019,normal,default,32,27
+4000,high,default,88,93
+4001,high,default,78,96
+4002,high,default,126,83
+4003,high,default,114,129
+4004,high,default,79,116
+4005,high,default,110,83
+4006,high,default,101,144
+4007,high,default,100,149
+4008,high,default,78,107
+4009,high,default,80,51
+4010,high,default,106,87
+4011,high,default,81,82
+4012,high,default,78,83
+4013,high,default,101,129
+4014,high,default,97,111
+4015,high,default,76,116
+4016,high,default,65,72
+4017,high,default,64,49
+4018,high,default,85,134
+4019,high,default,66,97
+4000,normal,all equal,11,13
+4001,normal,all equal,11,22
+4002,normal,all equal,9,17
+4003,normal,all equal,9,12
+4004,normal,all equal,15,21
+4005,normal,all equal,12,21
+4006,normal,all equal,9,8
+4007,normal,all equal,12,14
+4008,normal,all equal,7,14
+4009,normal,all equal,12,11
+4010,normal,all equal,12,21
+4011,normal,all equal,21,22
+4012,normal,all equal,8,12
+4013,normal,all equal,14,17
+4014,normal,all equal,6,10
+4015,normal,all equal,13,18
+4016,normal,all equal,8,14
+4017,normal,all equal,6,8
+4018,normal,all equal,6,9
+4019,normal,all equal,9,10
+4000,normal,patient safety first,14,17
+4001,normal,patient safety first,15,21
+4002,normal,patient safety first,20,31
+4003,normal,patient safety first,32,35
+4004,normal,patient safety first,20,30
+4005,normal,patient safety first,21,37
+4006,normal,patient safety first,15,23
+4007,normal,patient safety first,13,14
+4008,normal,patient safety first,7,14
+4009,normal,patient safety first,16,15
+4010,normal,patient safety first,12,21
+4011,normal,patient safety first,22,30
+4012,normal,patient safety first,25,34
+4013,normal,patient safety first,28,19
+4014,normal,patient safety first,6,10
+4015,normal,patient safety first,24,28
+4016,normal,patient safety first,8,23
+4017,normal,patient safety first,12,13
+4018,normal,patient safety first,20,23
+4019,normal,patient safety first,22,34
+4000,normal,money first,74,85
+4001,normal,money first,83,116
+4002,normal,money first,72,95
+4003,normal,money first,63,66
+4004,normal,money first,96,137
+4005,normal,money first,84,132
+4006,normal,money first,63,71
+4007,normal,money first,66,85
+4008,normal,money first,61,86
+4009,normal,money first,75,54
+4010,normal,money first,90,120
+4011,normal,money first,121,141
+4012,normal,money first,53,63
+4013,normal,money first,93,98
+4014,normal,money first,41,64
+4015,normal,money first,85,105
+4016,normal,money first,53,90
+4017,normal,money first,50,35
+4018,normal,money first,42,53
+4019,normal,money first,63,85

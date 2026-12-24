@@ -47,6 +47,15 @@ class Damage:
     def count(self):
         return len(self.findings)
 
+    @property
+    def broken_rules(self):
+        """Findings where a rule is broken, whatever the cause. Only records that vanished without a trace are left out."""
+        return [f for f in self.findings if f.violation]
+
+    @property
+    def broken_score(self):
+        return sum(f.severity for f in self.broken_rules)
+
     def by_rule(self):
         return dict(sorted(Counter(f.rule for f in self.findings).items()))
 

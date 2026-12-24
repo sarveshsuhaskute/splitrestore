@@ -24,6 +24,28 @@ def train(a):
         print(f"{k}: {v:.3f}" if isinstance(v, float) else f"{k}: {v}")
 
 
+def disaster(a):
+    """The live disaster without a browser."""
+    from .incident import build, to_markdown
+    from .config import ROOT
+    from .explain import Explainer
+    from .live import run_live
+    from .sla import measure
+    print(f"{a.deployment}: traffic, backups, wipe, restore and check. This takes about {30 / a.speed + 0.7:.0f} minutes.", flush=True)
+    d = deployments.get(a.deployment)
+    r = run_live(d, a.seed, "normal", a.speed, repair=a.repair)
+    print("After the restore: " + ", ".join(f"{s} {'UP' if h['ok'] else 'DOWN'}" for s, h in d.health().items()))
+    items = Explainer(r.log, r.engine.truth).explain_all(r.real)
+    rep = build(r.log, r.real, items, measure(r.log, r.plan, r.times["recovery"]), a.deployment, r.times)
+    print(rep["summary"])
+    for x in [x for x in items if not x["rule"].startswith("lost_")][:8]:
+        print(f"  [{x['category']}] {x['customer']}: {x['what']} {x['why']}")
+    out = ROOT / "var" / f"incident-{a.deployment}.md"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(to_markdown(rep))
+    print(f"Incident report: {out.relative_to(ROOT)}")
+
+
 def main():
     p = argparse.ArgumentParser(prog="splitrestore")
     sub = p.add_subparsers(required=True)
@@ -33,6 +55,12 @@ def main():
     s = sub.add_parser("train")
     s.add_argument("--force", action="store_true")
     s.set_defaults(fn=train)
+    s = sub.add_parser("disaster")
+    s.add_argument("--deployment", choices=["public", "private"], default="private")
+    s.add_argument("--seed", type=int, default=7)
+    s.add_argument("--speed", type=float, default=30)
+    s.add_argument("--repair", action="store_true")
+    s.set_defaults(fn=disaster)
     a = p.parse_args()
     a.fn(a)
 

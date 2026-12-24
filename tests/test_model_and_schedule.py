@@ -49,6 +49,15 @@ def test_recommendation_beats_every_baseline_on_its_own_runs_and_respects_the_pa
     b = Bench(range(3), "small", 2)
     pick, table = recommend(b, max_pause_s=30)
     assert pick.pause_s <= 30
-    got = b.summary(pick)["contradictions_mean"]
-    assert all(got <= b.summary(s)["contradictions_mean"] + 0.05 for s in baselines().values())
-    assert table[0]["contradictions_mean"] <= got + 1e-9
+    got = b.summary(pick)["broken_mean"]
+    assert all(got <= b.summary(s)["broken_mean"] + 0.05 for s in baselines().values())
+    assert table[0]["broken_mean"] <= got + 1e-9
+
+
+def test_a_rebuilt_order_without_prescription_still_counts():
+    """The repair step must not look better than it is: its rebuilt orders can lack a prescription."""
+    b = Bench(range(4), "normal", 2)
+    r = b.summary(Schedule(("orders", "files", "sensors"), 60, 0, repair=True))
+    assert r["torn_mean"] == r["external_mean"] == r["unfinished_mean"] == 0
+    assert r["no_prescription_count_mean"] > 0
+    assert r["broken_mean"] >= 4 * r["no_prescription_count_mean"] - 1e-9

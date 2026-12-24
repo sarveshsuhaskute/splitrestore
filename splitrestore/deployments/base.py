@@ -18,16 +18,16 @@ def local_env():
     f = ROOT / ".env"
     pw = dict(line.split("=", 1) for line in f.read_text().split() if "=" in line) if f.exists() else {}
     defaults = {
-        "SR_AWS_ENDPOINT": "http://localhost:4566",
-        "SR_LEDGER_URL": "http://localhost:58100",
-        "SR_RECORDER_URL": "http://localhost:58101",
-        "SR_PG_DSN": f"postgresql://medroute:{pw.get('POSTGRES_PASSWORD', '')}@localhost:55432",
-        "SR_S3_URL": "http://localhost:58333",
+        "SR_AWS_ENDPOINT": "http://127.0.0.1:4566",
+        "SR_LEDGER_URL": "http://127.0.0.1:58100",
+        "SR_RECORDER_URL": "http://127.0.0.1:58101",
+        "SR_PG_DSN": f"postgresql://medroute:{pw.get('POSTGRES_PASSWORD', '')}@127.0.0.1:55432",
+        "SR_S3_URL": "http://127.0.0.1:58333",
         "SR_S3_KEY": pw.get("S3_KEY", ""),
         "SR_S3_SECRET": pw.get("S3_SECRET", ""),
-        "SR_RABBIT_URL": f"amqp://medroute:{pw.get('RABBITMQ_PASSWORD', '')}@localhost:55672/%2F",
-        "SR_PRIVATE_API": "http://localhost:58200",
-        "SR_PRIVATE_WORKERS": "http://localhost:58201,http://localhost:58202",
+        "SR_RABBIT_URL": f"amqp://medroute:{pw.get('RABBITMQ_PASSWORD', '')}@127.0.0.1:55672/%2F",
+        "SR_PRIVATE_API": "http://127.0.0.1:58200",
+        "SR_PRIVATE_WORKERS": "http://127.0.0.1:58201,http://127.0.0.1:58202",
     }
     return {k: os.environ.get(k, v) for k, v in defaults.items()}
 
@@ -102,7 +102,9 @@ class Deployment(ABC):
             try:
                 out[s] = {"technology": self.labels[s], **self.store_health(s)}
             except Exception as e:
-                out[s] = {"technology": self.labels[s], "ok": False, "detail": f"{type(e).__name__}: {e}"[:160]}
+                gone = any(x in str(e) for x in ("NOT_FOUND", "does not exist", "ResourceNotFound", "NoSuchBucket"))
+                detail = "Does not exist any more" if gone else f"Does not answer ({type(e).__name__})"
+                out[s] = {"technology": self.labels[s], "ok": False, "detail": detail}
         try:
             call("GET", f"{self.env['SR_LEDGER_URL']}/health", timeout=10)
             out["ledger"] = {"technology": "PayBank (external)", "ok": True,

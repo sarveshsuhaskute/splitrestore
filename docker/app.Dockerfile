@@ -18,4 +18,5 @@ USER app
 
 FROM app AS control
 COPY --from=dashboard /src/dist ./dashboard/dist
+COPY build/risk_model.joblib build/risk_model.json ./build/
 COPY results ./results

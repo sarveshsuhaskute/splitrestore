@@ -58,6 +58,9 @@ def serve_admin(state):
 
 
 def run_api():
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+
     import uvicorn
     from fastapi import FastAPI, HTTPException
 
@@ -69,14 +72,22 @@ def run_api():
     app.post("/halt")(lambda: admin(state, "POST", "/halt"))
     app.post("/restart")(lambda: admin(state, "POST", "/restart"))
 
+    # Each thread keeps its own connections and opens them before the first customer arrives.
+    pool = ThreadPoolExecutor(12, initializer=ctx.b.connect)
+
     @app.post("/requests/{kind}")
-    def request(kind: str, body: dict):
+    async def request(kind: str, body: dict):
         if state["halted"]:
             raise HTTPException(503, "The app is stopped")
-        handlers.run(handlers.REQUESTS[kind](ctx, body))
+        await asyncio.get_running_loop().run_in_executor(
+            pool, lambda: handlers.run(handlers.REQUESTS[kind](ctx, body)))
         state["requests"] += 1
         return {"ok": True}
 
+    barrier = threading.Barrier(13)
+    for _ in range(12):
+        pool.submit(barrier.wait)
+    barrier.wait()  # all threads are connected
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")
 
 

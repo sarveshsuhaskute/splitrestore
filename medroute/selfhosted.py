@@ -46,7 +46,7 @@ class PgStore:
     def conn(self):
         c = getattr(self._local, "c", None)
         if c is None or c.closed or c.broken:
-            c = self._local.c = psycopg.connect(self.dsn, autocommit=True, row_factory=dict_row, connect_timeout=5)
+            c = self._local.c = psycopg.connect(self.dsn, autocommit=True, row_factory=dict_row, connect_timeout=30)
         return c
 
     def close(self):
@@ -107,14 +107,26 @@ class SelfHostedBackend:
         else:
             self.pg[store].put_many([(key, value)])
 
+    def _channel(self):
+        ch = getattr(self._local, "ch", None)
+        if ch is None or ch.is_closed:
+            ch = self._local.ch = rabbit(self.rabbit_url).channel()
+            ch.confirm_delivery()
+        return ch
+
+    def connect(self):
+        """Open this thread's connections in advance. Stores that are down are tried again on first use."""
+        try:
+            for pg in self.pg.values():
+                pg.conn
+            self._channel()
+        except (psycopg.Error, pika.exceptions.AMQPError):
+            pass
+
     def publish(self, key, body):
         for attempt in (1, 2):
             try:
-                ch = getattr(self._local, "ch", None)
-                if ch is None or ch.is_closed:
-                    ch = self._local.ch = rabbit(self.rabbit_url).channel()
-                    ch.confirm_delivery()
-                ch.basic_publish("", QUEUE, json.dumps({"key": key, "body": body}).encode(),
+                self._channel().basic_publish("", QUEUE, json.dumps({"key": key, "body": body}).encode(),
                                  pika.BasicProperties(delivery_mode=2), mandatory=True)
                 return
             except (pika.exceptions.AMQPConnectionError, pika.exceptions.ChannelClosed):

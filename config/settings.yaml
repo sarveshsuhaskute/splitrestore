@@ -22,3 +22,4 @@ traffic:
   low:    {minutes: 30, orders_per_minute: 0.7, reading_every_s: 60, readings_per_box: 8,  hot_box_share: 0.15}
   normal: {minutes: 30, orders_per_minute: 2.0, reading_every_s: 60, readings_per_box: 8,  hot_box_share: 0.15}
   high:   {minutes: 30, orders_per_minute: 5.0, reading_every_s: 60, readings_per_box: 8,  hot_box_share: 0.15}
+  busy:   {minutes: 12, orders_per_minute: 6.0, reading_every_s: 45, readings_per_box: 6,  hot_box_share: 0.20}

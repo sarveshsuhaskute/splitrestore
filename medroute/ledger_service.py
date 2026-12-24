@@ -20,6 +20,7 @@ db.executescript("""
 pragma journal_mode=wal; pragma synchronous=normal;
 create table if not exists accounts(name text, id integer primary key autoincrement);
 create table if not exists records(account integer, key text, value text, primary key(account, key));
+create table if not exists idempotency(account integer, key text, record text, primary key(account, key));
 """)
 
 
@@ -49,14 +50,23 @@ def pay(name: str, payment: dict):
 
 @app.post("/accounts/{name}/captures")
 def capture(name: str, r: dict):
-    """Takes the money. Without an idempotency key, asking twice charges twice, like many real payment APIs."""
+    """Takes the money. Without an idempotency key, asking twice charges twice, like many real payment APIs.
+    With a key, the second request returns the first charge."""
+    key = r.get("idempotency_key")
     with lock:
         acc = current(name)
+        if key:
+            seen = db.execute("select value from idempotency i join records r on r.account = i.account and r.key = i.record "
+                              "where i.account=? and i.key=?", (acc, key)).fetchone()
+            if seen:
+                return json.loads(seen[0])
         prefix = f"capture/{r['order_id']}/"
         n = db.execute("select count(*) from records where account=? and key >= ? and key < ?",
                        (acc, prefix, prefix + "\x7f")).fetchone()[0]
         cap = make_capture(r["order_id"], r["amount"], r["customer_name"], n)
         db.execute("insert into records values(?,?,?)", (acc, prefix + cap["capture_id"], json.dumps(cap)))
+        if key:
+            db.execute("insert into idempotency values(?,?,?)", (acc, key, prefix + cap["capture_id"]))
     return cap
 
 

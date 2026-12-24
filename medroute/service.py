@@ -88,6 +88,11 @@ def run_api():
     for _ in range(12):
         pool.submit(barrier.wait)
     barrier.wait()  # all threads are connected
+    if "outbox" in ctx.options:
+        try:
+            state["queued_again"] = handlers.relay(ctx)
+        except Exception as e:  # the stores do not exist yet
+            state["last_error"] = f"{type(e).__name__}: {e}"[:200]
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")
 
 
@@ -98,7 +103,12 @@ def run_worker():
     state = {"role": "worker", "halted": False, "connected": False, "in_flight": 0, "processed": 0, "failed": 0}
 
     def consume():
-        ctx, pause = ctx_from_env(), 0.2
+        pause, ctx = 0.2, None
+        while ctx is None:
+            try:
+                ctx = ctx_from_env()
+            except (OSError, RuntimeError):
+                time.sleep(0.5)
         while True:
             if state["halted"]:
                 state["connected"] = False

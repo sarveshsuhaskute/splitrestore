@@ -1,12 +1,14 @@
 """PRIVATE style storage: PostgreSQL for orders and sensors, SeaweedFS (S3 API) for files, RabbitMQ for the queue."""
 import json
+import ssl
 import threading
+from urllib.parse import quote
 
 import pika
 import psycopg
 from psycopg.rows import dict_row
 
-from .clients import Ledger, Recorder, S3Files, env, s3_client
+from .clients import Ledger, Recorder, S3Files, app_options, ca_file, env, s3_client
 from .context import Ctx
 
 DATABASES = {"orders": "medroute_orders", "sensors": "medroute_sensors"}
@@ -18,8 +20,9 @@ TABLES = {
     "box": ("boxes", "box_id", ("box_id", "order_id", "customer_name", "status")),
     "reading": ("readings", "reading_id", ("reading_id", "box_id", "temp_dc")),
     "alert": ("alerts", "alert_id", ("alert_id", "reading_id", "box_id", "temp_dc")),
+    "outbox": ("outbox", "outbox_id", ("outbox_id", "type", "order_id", "reading_id", "box_id", "temp_dc")),
 }
-KINDS = {"orders": ("order", "box"), "sensors": ("reading", "alert")}
+KINDS = {"orders": ("order", "box", "outbox"), "sensors": ("reading", "alert", "outbox")}
 INT = {"amount", "temp_dc"}
 
 
@@ -32,6 +35,11 @@ def schema(store):
     return out
 
 
+def pg_url(dsn, database):
+    """Encrypted, and only to a server whose certificate and name are right."""
+    return f"{dsn}/{database}?sslmode=verify-full&sslrootcert={quote(ca_file(), safe='')}"
+
+
 def split(key):
     kind, ident = key.split("/", 1)
     return kind, ident
@@ -39,7 +47,7 @@ def split(key):
 
 class PgStore:
     def __init__(self, dsn, store):
-        self.dsn, self.store = f"{dsn}/{DATABASES[store]}", store
+        self.dsn, self.store = pg_url(dsn, DATABASES[store]), store
         self._local = threading.local()
 
     @property
@@ -71,6 +79,15 @@ class PgStore:
                 cur.executemany(f"insert into {table} ({', '.join(cols)}) values ({', '.join(['%s'] * len(cols))}) "
                                 f"on conflict ({pk}) do update set {sets}", [[v.get(c) for c in cols] for v in rows])
 
+    def write_together(self, items):
+        """One transaction. A value of None deletes the row."""
+        with self.conn.transaction():
+            for key, _ in (i for i in items if i[1] is None):
+                kind, ident = split(key)
+                table, pk, _ = TABLES[kind]
+                self.conn.execute(f"delete from {table} where {pk} = %s", (ident,))
+            self.put_many([i for i in items if i[1] is not None])
+
     def all(self):
         out = {}
         for kind in KINDS[self.store]:
@@ -81,7 +98,10 @@ class PgStore:
 
 
 def rabbit(url):
-    return pika.BlockingConnection(pika.URLParameters(url))
+    p = pika.URLParameters(url)
+    if url.startswith("amqps:"):
+        p.ssl_options = pika.SSLOptions(ssl.create_default_context(cafile=ca_file()), p.host)
+    return pika.BlockingConnection(p)
 
 
 class SelfHostedBackend:
@@ -106,6 +126,9 @@ class SelfHostedBackend:
             self.publish(key, value)
         else:
             self.pg[store].put_many([(key, value)])
+
+    def put_many(self, store, items):
+        self.pg[store].write_together(items)
 
     def _channel(self):
         ch = getattr(self._local, "ch", None)
@@ -154,4 +177,5 @@ def backend_from_env():
 
 
 def ctx_from_env():
-    return Ctx(backend_from_env(), Recorder(env("SR_RECORDER_URL", ""), "private"))
+    url = env("SR_RECORDER_URL", "")
+    return Ctx(backend_from_env(), Recorder(url, "private"), app_options(url, "private"))

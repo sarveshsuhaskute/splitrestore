@@ -60,12 +60,16 @@ def make_requests(seed, profile="normal") -> list[Request]:
     return sorted(out, key=lambda r: (r.at, r.kind, r.body.get("order_id") or r.body["box_id"], r.body.get("n", 0)))
 
 
-def simulate(seed, profile="normal") -> EventLog:
-    """Run the traffic until every message is finished. The same seed always gives the same log."""
+def simulate(seed, profile="normal", options=()) -> EventLog:
+    """Run the traffic until every message is finished. The same seed always gives the same log.
+
+    `options` switches on protections of the app (see medroute.context). All other writes keep their times, so runs
+    with and without a protection can be compared one to one. Only the queue's "message finished" records can move by 0.2 s.
+    """
     p = _profile(profile)
     rng = random.Random(f"delays:{seed}")
     log = EventLog({"seed": seed, "profile": profile if isinstance(profile, str) else "custom",
-                    "traffic_end": p["minutes"] * 60_000})
+                    "traffic_end": p["minutes"] * 60_000, **({"options": sorted(options)} if options else {})})
     backend, heap, order = MemoryBackend(), [], 0
     now = 0
 
@@ -74,13 +78,14 @@ def simulate(seed, profile="normal") -> EventLog:
         order += 1
         heapq.heappush(heap, (int(at), order, item))
 
-    def record(store, key, op, value, event, cause):
-        e = log.append(now, store, key, op, value, event, cause)
-        if store == "queue" and op == "put":
-            wait = rng.uniform(30_000, 90_000) if rng.random() < 0.1 else rng.uniform(1_500, 20_000)
-            push(e.vtime + wait, ("message", key, value))
+    def record(events):
+        for i, w in enumerate(events):
+            e = log.append(now, **w, together=i > 0)
+            if e.store == "queue" and e.op == "put":
+                wait = rng.uniform(30_000, 90_000) if rng.random() < 0.1 else rng.uniform(1_500, 20_000)
+                push(e.vtime + wait, ("message", e.key, e.value))
 
-    ctx = Ctx(backend, record)
+    ctx = Ctx(backend, record, options)
     for r in make_requests(seed, p):
         push(r.at, ("request", r))
     while heap:
@@ -93,8 +98,8 @@ def simulate(seed, profile="normal") -> EventLog:
         else:
             gen, key = item[1], item[2]
         try:
-            next(gen)
-            push(now + rng.uniform(100, 1_500), ("step", gen, key))
+            step = next(gen)
+            push(now + (200 if step == handlers.QUICK else rng.uniform(100, 1_500)), ("step", gen, key))
         except StopIteration:
             if key:
                 backend.delete("queue", key)

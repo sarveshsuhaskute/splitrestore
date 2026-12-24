@@ -67,13 +67,14 @@ class RealEngine:
     def load_ledger(self):
         """The payment company numbers charges itself, so the log is replayed through its normal API."""
         led = self.dep.backend.ledger
+        key = (lambda oid: f"process-{oid}") if "idempotency" in self.fast.options else lambda oid: None
         led.new_account()
         payments = [e for e in self.log.events if e.store == "ledger" and e.key.startswith("payment/")]
         captures = [e for e in self.log.events if e.store == "ledger" and e.key.startswith("capture/")]
         for e in payments:
             led.pay(e.value)
         for e in captures:
-            led.capture(e.value["order_id"], e.value["amount"], e.value["customer_name"])
+            led.capture(e.value["order_id"], e.value["amount"], e.value["customer_name"], key(e.value["order_id"]))
 
     def evaluate(self, plan) -> RealOutcome:
         dep, log, n = self.dep, self.log, len(self.log)
@@ -81,6 +82,7 @@ class RealEngine:
         times, counts = {}, {}
         dep.halt()
         dep.reset()
+        dep.set_options(self.fast.options)
         try:
             def fill(store):
                 """Bring one store to its backup point, back it up, then write everything that came later."""
@@ -97,6 +99,7 @@ class RealEngine:
                 if store != "queue":  # at the time of the disaster the queue is empty; the wipe clears it anyway
                     final = log.state_at(store, n)
                     dep.load(store, {k: v for k, v in final.items() if at_cut.get(k) != v})
+                    dep.remove(store, at_cut.keys() - final.keys())
             with ThreadPoolExecutor(5) as ex:
                 list(ex.map(fill, ("orders", "files", "sensors", "queue", "ledger")))
 

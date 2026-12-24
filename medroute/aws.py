@@ -4,7 +4,7 @@ import json
 import boto3
 from botocore.config import Config
 
-from .clients import Ledger, Recorder, S3Files, env, s3_client
+from .clients import Ledger, Recorder, S3Files, app_options, env, s3_client
 from .context import Ctx
 
 TABLES = {"orders": "medroute-orders", "sensors": "medroute-sensors"}
@@ -55,6 +55,15 @@ class AwsBackend:
         else:
             self.ddb.put_item(TableName=TABLES[store], Item=to_item(key, value))
 
+    def put_many(self, store, items):
+        """One DynamoDB transaction."""
+        if len(items) == 1 and items[0][1] is not None:
+            return self.put(store, *items[0])
+        t = TABLES[store]
+        self.ddb.transact_write_items(TransactItems=[
+            {"Delete": {"TableName": t, "Key": {"pk": {"S": k}}}} if v is None else
+            {"Put": {"TableName": t, "Item": to_item(k, v)}} for k, v in items])
+
     def list(self, store, prefix):
         if store == "files":
             return self.files.list(prefix)
@@ -84,5 +93,5 @@ def lambda_ctx():
     global _ctx
     if _ctx is None:
         _ctx = Ctx(AwsBackend(env("SR_AWS_ENDPOINT"), env("SR_LEDGER_URL")),
-                   Recorder(env("SR_RECORDER_URL", ""), "public"))
+                   Recorder(env("SR_RECORDER_URL", ""), "public"), app_options(env("SR_RECORDER_URL", ""), "public"))
     return _ctx

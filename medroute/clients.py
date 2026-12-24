@@ -16,9 +16,9 @@ class Ledger:
     def pay(self, payment):
         call("POST", f"{self.base}/payments", payment)
 
-    def capture(self, order_id, amount, customer_name):
+    def capture(self, order_id, amount, customer_name, key=None):
         return call("POST", f"{self.base}/captures",
-                    {"order_id": order_id, "amount": amount, "customer_name": customer_name})
+                    {"order_id": order_id, "amount": amount, "customer_name": customer_name, "idempotency_key": key})
 
     def records(self, prefix=""):
         return call("GET", f"{self.base}/records?prefix={quote(prefix)}")
@@ -33,10 +33,14 @@ class Recorder:
     def __init__(self, url, deployment):
         self.url = f"{url}/runs/{deployment}/events" if url else None
 
-    def __call__(self, store, key, op, value, event, cause):
+    def __call__(self, events):
         if self.url:
-            call("POST", self.url, {"store": store, "key": key, "op": op, "value": value, "event": event,
-                                    "cause": list(cause) if cause else None})
+            call("POST", self.url, events)
+
+
+def app_options(url, deployment):
+    """Which protections the app uses. Read once when the app starts."""
+    return call("GET", f"{url}/options/{deployment}")["options"] if url else []
 
 
 class S3Files:
@@ -76,9 +80,14 @@ def s3_client(endpoint, access_key, secret_key):
     import boto3
     from botocore.config import Config
     return boto3.client("s3", endpoint_url=endpoint, region_name="us-east-1", aws_access_key_id=access_key,
-                        aws_secret_access_key=secret_key,
+                        aws_secret_access_key=secret_key, verify=ca_file() if endpoint.startswith("https") else None,
                         config=Config(s3={"addressing_style": "path"}, max_pool_connections=32,
                                       retries={"max_attempts": 3}))
+
+
+def ca_file():
+    """The project's own certificate authority. Certificates of the private stores are always checked against it."""
+    return env("SR_CA_FILE")
 
 
 def env(name, default=None):

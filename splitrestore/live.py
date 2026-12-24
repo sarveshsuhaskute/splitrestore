@@ -21,7 +21,8 @@ from .traffic import make_requests
 class LiveRun:
     """One disaster, step by step: start_traffic, backup, stop_traffic, wipe, restore, reveal."""
 
-    def __init__(self, dep, seed, profile="normal", speed=20):
+    def __init__(self, dep, seed, profile="normal", speed=20, options=()):
+        self.options, self.method = sorted(options), "snapshot"
         self.dep, self.seed, self.profile, self.speed = dep, seed, profile, speed
         self.url = f"{dep.recorder}/runs/{dep.name}"
         self.backup_id = f"live-{uuid.uuid4().hex[:10]}"
@@ -34,6 +35,7 @@ class LiveRun:
     def prepare(self):
         self.dep.halt()
         self.dep.reset()
+        self.dep.set_options(self.options)
         self.dep.backend.ledger.new_account()
         self.dep.restart()
 
@@ -75,16 +77,22 @@ class LiveRun:
         return int((time.time() - self.t0) * 1000 * self.speed)
 
     # ---- backup ----
-    def backup_store(self, store):
+    def backup_store(self, store, seconds=0, method="snapshot"):
         """Back up one store while the app keeps running."""
         begin = call("POST", f"{self.url}/marks", {"mark": "backup_start", "store": store})
         t = time.perf_counter()
-        n = self.dep.backup(store, self.backup_id)
+        n = self.dep.backup(store, self.backup_id, seconds, method)
         took = time.perf_counter() - t
         end = call("POST", f"{self.url}/marks", {"mark": "backup_end", "store": store})
         self.marks[store] = (begin, end)
         self.backup_info[store] = {"records": n, "seconds": took, "writes_meanwhile": end["seq"] - begin["seq"],
                                    "start": begin["vtime"], "end": end["vtime"]}
+
+    def backup_together(self, seconds, method):
+        """Start all backups at the same moment. Any contradiction then comes from the way a backup is taken."""
+        self.method = method
+        with ThreadPoolExecutor(3) as ex:
+            list(ex.map(lambda s: self.backup_store(s, seconds, method), ("orders", "files", "sensors")))
 
     def backup(self, order, step_s, queue=False, on_step=lambda s: None):
         """Back up the stores in this order, `step_s` virtual seconds apart."""
@@ -105,10 +113,10 @@ class LiveRun:
         call("POST", f"{self.url}/stop", {})
         run = call("GET", self.url)
         log = EventLog({"seed": self.seed, "profile": self.profile, "source": f"live traffic on {self.dep.name}",
-                        "traffic_end": run["now"]})
+                        "traffic_end": run["now"], "options": self.options})
         self.last_seq = {}
         for e in run["events"]:
-            log.append(e["vtime"], e["store"], e["key"], e["op"], e["value"], e["event"], e["cause"])
+            log.append(e["vtime"], e["store"], e["key"], e["op"], e["value"], e["event"], e["cause"], e["together"])
         self.log = log
         before = self.dep.snapshot()
         final = {s: log.state_at(s, len(log)) for s in ("orders", "files", "sensors", "queue", "ledger")}
@@ -133,13 +141,16 @@ class LiveRun:
         t = {s: m[0]["vtime"] for s, m in self.marks.items()}
         self.plan = BackupPlan(t["orders"], t["files"], t["sensors"], t.get("queue"), repair=self.with_repair)
         state = self.dep.snapshot()
-        damage = assess(state, self.engine.truth, start, self.engine.cfg)
+        # A page-by-page export contains rows from the whole time of the backup, so its end decides what it could see
+        seen = {s: end[s] if self.method == "scan" and s in ("orders", "sensors") else start[s] for s in start}
+        damage = assess(state, self.engine.truth, seen, self.engine.cfg)
         self.real = Outcome(self.plan, start, damage, state, self.repairs, [])
         fast_start, fast_end = (self.engine.evaluate(self.plan, c) for c in (start, end))
         self.comparison = {
             "real": {"counts": damage.counts, "total": damage.total},
             "fast_at_backup_start": {"counts": fast_start.damage.counts, "total": fast_start.damage.total},
             "fast_at_backup_end": {"counts": fast_end.damage.counts, "total": fast_end.damage.total},
+            "broken_rules": len(damage.broken_rules), "broken_rules_predicted": len(fast_start.damage.broken_rules),
             "same_findings_as_start": damage.idents() == fast_start.damage.idents(),
             "same_findings_as_end": damage.idents() == fast_end.damage.idents(),
             "record_differences_to_start": len(diff(fast_start.state, state, 10**6)),
@@ -153,14 +164,18 @@ class LiveRun:
         self.dep.drop_backup(self.backup_id)
 
 
-def run_live(dep, seed, profile="normal", speed=20, order=("files", "sensors", "orders"), step_s=60, at=0.6, repair=False):
-    """The whole live disaster without anybody clicking."""
-    r = LiveRun(dep, seed, profile, speed)
+def run_live(dep, seed, profile="normal", speed=20, order=("files", "sensors", "orders"), step_s=60, at=0.6, repair=False,
+             options=(), slow=None):
+    """The whole live disaster without anybody clicking. `slow` = (seconds, method) starts all backups together."""
+    r = LiveRun(dep, seed, profile, speed, options)
     r.prepare()
     r.start_traffic()
     end = make_requests(seed, profile)[-1].at
     time.sleep(end * at / 1000 / speed)
-    r.backup(order, step_s)
+    if slow is None:
+        r.backup(order, step_s)
+    else:
+        r.backup_together(*slow)
     r._thread.join()
     r.stop_traffic()
     r.wipe()

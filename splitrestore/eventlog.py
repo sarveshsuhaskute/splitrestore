@@ -38,10 +38,11 @@ class EventLog:
     def __len__(self):
         return len(self.events)
 
-    def append(self, vtime, store, key, op, value, event, cause=None):
-        """`cause` is a (store, key) pair, resolved to that key's latest write. Times are made strictly increasing."""
-        vtime = int(vtime)
-        if self._times and vtime <= self._times[-1]:
+    def append(self, vtime, store, key, op, value, event, cause=None, together=False):
+        """`cause` is a (store, key) pair, resolved to that key's latest write. Times are made strictly increasing,
+        except for writes committed `together` with the previous one: no backup time can separate those."""
+        vtime = self._times[-1] if together else int(vtime)
+        if self._times and vtime <= self._times[-1] and not together:
             vtime = self._times[-1] + 1
         cause_seq = self._last_for.get(tuple(cause)) if cause else None
         e = Event(len(self.events) + 1, vtime, store, key, op, value, event, cause_seq)
@@ -76,7 +77,7 @@ class EventLog:
         that moment a lost queue message is. The label changes there although the content does not.
         """
         extra = FOLLOW_UPS.get(store, ())
-        times = [e.vtime for e in self.events if e.store == store or e.event in extra]
+        times = sorted({e.vtime for e in self.events if e.store == store or e.event in extra})
         return [lo] + [t for t in times if lo < t <= hi]
 
     def state_at(self, store, seq) -> dict:
@@ -120,7 +121,8 @@ class EventLog:
         for line in lines[1:]:
             d = json.loads(line)
             cause = (log.at(d["cause"]).store, log.at(d["cause"]).key) if d["cause"] else None
-            e = log.append(d["vtime"], d["store"], d["key"], d["op"], d["value"], d["event"], cause)
+            e = log.append(d["vtime"], d["store"], d["key"], d["op"], d["value"], d["event"], cause,
+                           together=d["vtime"] == log.end and len(log) > 0)
             if e.cause != d["cause"] or e.seq != d["seq"]:
                 # A later write to the same key hides the original cause; keep what was recorded.
                 log.events[-1] = Event(**d)

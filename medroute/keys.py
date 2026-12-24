@@ -11,6 +11,7 @@ PREFIXES = {
     "reading/": "reading",
     "alert/": "alert",
     "msg/": "message",
+    "outbox/": "outbox",
     "payment/": "payment",
     "capture/": "capture",
 }

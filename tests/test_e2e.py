@@ -58,3 +58,12 @@ def test_live_disaster(dep):
     assert r.real.damage.count > 0
     assert r.real.state["queue"] == {}
     assert all(h["ok"] for h in dep.health().values())  # everything looks green although data is damaged
+
+
+def test_protected_app_agrees_with_fast_engine(dep):
+    """Idempotency key and outbox in the real stores: the lost queue is refilled and nobody is charged twice."""
+    log = simulate(4, "small", ("idempotency", "outbox"))
+    t = int(log.meta["traffic_end"] * 0.6)
+    result, fast, real = RealEngine(dep, log).compare(BackupPlan(t + M, t, t + M))
+    assert result["agree"], result
+    assert real.damage.counts["unfinished"] == 0 and "charged_once" not in real.damage.by_rule()

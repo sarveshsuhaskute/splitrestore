@@ -8,11 +8,11 @@ import psycopg
 from psycopg import sql
 
 from medroute.http import call
-from medroute.selfhosted import (BACKUP_BUCKET, BUCKET, DATABASES, KINDS, QUEUE, TABLES, SelfHostedBackend, rabbit,
-                                 schema)
+from medroute.selfhosted import (BACKUP_BUCKET, BUCKET, DATABASES, KINDS, QUEUE, TABLES, SelfHostedBackend, pg_url,
+                                 rabbit, schema)
 
 from ..safety import assert_local, assert_own_postgres, assert_owned
-from .base import Deployment, wait_for
+from .base import PAGE, Deployment, wait_for
 
 
 class PrivateDeployment(Deployment):
@@ -38,7 +38,7 @@ class PrivateDeployment(Deployment):
             assert_own_postgres(c)
 
     def admin(self):
-        return psycopg.connect(f"{self.dsn}/medroute", autocommit=True, connect_timeout=30)
+        return psycopg.connect(pg_url(self.dsn, "medroute"), autocommit=True, connect_timeout=30)
 
     # ---- app ----
     def _status(self, url):
@@ -126,18 +126,33 @@ class PrivateDeployment(Deployment):
         else:
             self.backend.pg[store].put_many(items.items())
 
-    def backup(self, store, backup_id):
+    def count(self, store):
+        return sum(self.backend.pg[store].conn.execute(f"select count(*) as n from {TABLES[k][0]}").fetchone()["n"]
+                   for k in KINDS[store])
+
+    def pages(self, store):
+        for kind in KINDS[store]:
+            table, pk, _ = TABLES[kind]
+            last = ""
+            while rows := self.backend.pg[store].conn.execute(
+                    f"select * from {table} where {pk} > %s order by {pk} limit {PAGE}", (last,)).fetchall():
+                yield {f"{kind}/{r[pk]}": {k: v for k, v in r.items() if v is not None} for r in rows}
+                last = rows[-1][pk]
+
+    def backup(self, store, backup_id, seconds=0, method="snapshot"):
         if store == "files":
-            return self.backup_files(backup_id)
+            return self.backup_files(backup_id, seconds)
+        if method == "scan" and store in DATABASES:
+            return self.backup_scan(store, backup_id, seconds)
         if store == "queue":
             msgs = self.read("queue")
             self.put_backup(f"{backup_id}/queue", msgs)
             return len(msgs)
         # One repeatable-read transaction: all tables of this database are saved as of the same instant.
         dump, n = {}, 0
-        with psycopg.connect(f"{self.dsn}/{DATABASES[store]}", connect_timeout=30) as c:
+        with psycopg.connect(pg_url(self.dsn, DATABASES[store]), connect_timeout=30) as c:
             c.execute("set transaction isolation level repeatable read, read only")
-            for kind in KINDS[store]:
+            for kind in self.pace(KINDS[store], seconds):
                 table = TABLES[kind][0]
                 n += c.execute(f"select count(*) from {table}").fetchone()[0]
                 with c.cursor().copy(f"copy {table} to stdout") as cp:
@@ -162,8 +177,11 @@ class PrivateDeployment(Deployment):
             self._create_queue()
             return self.load("queue", self.get_backup(f"{backup_id}/queue"))
         self._create_db(store)
-        with psycopg.connect(f"{self.dsn}/{DATABASES[store]}", connect_timeout=30) as c:
-            for table, data in self.get_backup(f"{backup_id}/{store}").items():
+        saved = self.get_backup(f"{backup_id}/{store}")
+        if "scan" in saved:
+            return self.load(store, saved["scan"])
+        with psycopg.connect(pg_url(self.dsn, DATABASES[store]), connect_timeout=30) as c:
+            for table, data in saved.items():
                 with c.cursor().copy(f"copy {table} from stdin") as cp:
                     cp.write(base64.b64decode(data))
 

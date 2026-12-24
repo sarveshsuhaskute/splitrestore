@@ -11,6 +11,18 @@ volumes:
   tofu-data:
   rabbit-data:
   floci-data:
+  certs:
+  ca:
+
+configs:
+  rabbitmq:
+    content: |
+      listeners.tcp = none
+      listeners.ssl.default = 5671
+      ssl_options.certfile = /certs/tls.crt
+      ssl_options.keyfile = /certs/tls.key
+      ssl_options.versions.1 = tlsv1.3
+      ssl_options.versions.2 = tlsv1.2
 
 x-app: &app
   image: splitrestore-app:local
@@ -19,10 +31,11 @@ x-app: &app
 
 x-private-env: &private-env
   SR_PG_DSN: postgresql://medroute:${POSTGRES_PASSWORD}@postgres:5432
-  SR_S3_URL: http://seaweedfs:8333
+  SR_S3_URL: https://seaweedfs:8333
   SR_S3_KEY: ${S3_KEY}
   SR_S3_SECRET: ${S3_SECRET}
-  SR_RABBIT_URL: amqp://medroute:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+  SR_RABBIT_URL: amqps://medroute:${RABBITMQ_PASSWORD}@rabbitmq:5671/%2F
+  SR_CA_FILE: /ca/ca.crt
   SR_LEDGER_URL: http://ledger:8000
   SR_RECORDER_URL: http://recorder:8000
 
@@ -69,45 +82,71 @@ services:
     networks: [net]
     volumes: [tofu-data:/state]
 
-  # ---- PRIVATE style: self-hosted ----
+  # ---- PRIVATE style: self-hosted, TLS only ----
+  certs:
+    image: splitrestore-app:local
+    user: root
+    network_mode: none
+    command: python -m medroute.certs
+    volumes: [certs:/certs, ca:/ca]
   postgres:
     image: postgres:17.12-alpine3.25
-    command: postgres -c cluster_name=splitrestore  # checked before every wipe
+    command: >-
+      postgres -c cluster_name=splitrestore -c ssl=on -c ssl_cert_file=/certs/postgres/tls.crt
+      -c ssl_key_file=/certs/postgres/tls.key -c hba_file=/certs/postgres/pg_hba.conf
+    depends_on: &needs-certs {certs: {condition: service_completed_successfully}}
     networks: [net]
     environment: {POSTGRES_USER: medroute, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"}
-    volumes: [postgres-data:/var/lib/postgresql/data]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - {type: volume, source: certs, target: /certs/postgres, read_only: true, volume: {subpath: postgres}}
     ports: ["127.0.0.1:47432:5432"]
     healthcheck: {<<: *health, test: [CMD, pg_isready, -U, medroute]}
   seaweedfs:
     image: chrislusf/seaweedfs:4.59
     networks: [net]
-    command: server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 -s3 -master.volumeSizeLimitMB=64 -volume.max=50
+    command: >-
+      server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 -s3 -master.volumeSizeLimitMB=64 -volume.max=50
+      -s3.cert.file=/certs/tls.crt -s3.key.file=/certs/tls.key
     environment: {AWS_ACCESS_KEY_ID: "${S3_KEY}", AWS_SECRET_ACCESS_KEY: "${S3_SECRET}"}
-    volumes: [seaweed-data:/data]
+    depends_on: *needs-certs
+    volumes:
+      - seaweed-data:/data
+      - {type: volume, source: certs, target: /certs, read_only: true, volume: {subpath: seaweedfs}}
     ports: ["127.0.0.1:47333:8333"]
-    healthcheck: {<<: *health, test: [CMD-SHELL, "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]}
+    healthcheck: {<<: *health, test: [CMD-SHELL, "wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8333/healthz"]}
   rabbitmq:
     image: rabbitmq:4.3.9-management-alpine
     networks: [net]
     hostname: rabbitmq
-    volumes: [rabbit-data:/var/lib/rabbitmq]
+    depends_on: *needs-certs
+    configs: [{source: rabbitmq, target: /etc/rabbitmq/conf.d/20-tls.conf}]
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+      - {type: volume, source: certs, target: /certs, read_only: true, volume: {subpath: rabbitmq}}
     environment: {RABBITMQ_DEFAULT_USER: medroute, RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"}
-    ports: ["127.0.0.1:47672:5672"]
-    healthcheck: {<<: *health, test: [CMD-SHELL, "nc -z 127.0.0.1 5672"]}
+    ports: ["127.0.0.1:47672:5671"]
+    healthcheck: {<<: *health, test: [CMD-SHELL, "nc -z 127.0.0.1 5671"]}
   private-api:
     <<: *app
     command: python -m medroute.service api
     environment: *private-env
+    volumes: [ca:/ca:ro]
+    depends_on: *needs-certs
     ports: ["127.0.0.1:47200:8000"]
   private-worker-1:
     <<: *app
     command: python -m medroute.service worker
     environment: *private-env
+    volumes: [ca:/ca:ro]
+    depends_on: *needs-certs
     ports: ["127.0.0.1:47201:8000"]
   private-worker-2:
     <<: *app
     command: python -m medroute.service worker
     environment: *private-env
+    volumes: [ca:/ca:ro]
+    depends_on: *needs-certs
     ports: ["127.0.0.1:47202:8000"]
 
   # ---- SplitRestore itself: API, risk model and dashboard ----
@@ -118,7 +157,9 @@ services:
     environment:
       <<: *private-env
       SR_AWS_ENDPOINT: http://floci:4566
+      SR_BACKUP_KEY: ${BACKUP_KEY}
       SR_PRIVATE_API: http://private-api:8000
       SR_PRIVATE_WORKERS: http://private-worker-1:8000,http://private-worker-2:8000
+    volumes: [ca:/ca:ro]
     ports: ["127.0.0.1:8090:8000"]
     healthcheck: {<<: *health, test: [CMD, python, -c, "import urllib.request as u;u.urlopen('http://localhost:8000/api/health')"]}

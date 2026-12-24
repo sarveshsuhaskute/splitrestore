@@ -20,6 +20,10 @@ resource "aws_dynamodb_table" "store" {
     type = "S"
   }
 
+  server_side_encryption {
+    enabled = true
+  }
+
   tags = { project = "splitrestore" }
 }
 
@@ -30,8 +34,19 @@ resource "aws_s3_bucket" "store" {
   tags          = { project = "splitrestore" }
 }
 
+resource "aws_s3_bucket_server_side_encryption_configuration" "store" {
+  for_each = aws_s3_bucket.store
+  bucket   = each.value.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
 resource "aws_sqs_queue" "work" {
   name                       = "medroute-work"
+  sqs_managed_sse_enabled    = true
   visibility_timeout_seconds = 60
   tags                       = { project = "splitrestore" }
 }
@@ -49,7 +64,7 @@ data "aws_iam_policy_document" "assume" {
 
 data "aws_iam_policy_document" "app" {
   statement {
-    actions   = ["dynamodb:GetItem", "dynamodb:PutItem"]
+    actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Scan"]
     resources = [for t in aws_dynamodb_table.store : t.arn]
   }
   statement {

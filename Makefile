@@ -39,8 +39,13 @@ model: ## Train the risk model (skipped if it exists)
 up: check-tools ## Start both deployments with empty stores
 	@test -f .env || { echo "Run make setup first"; exit 1; }
 	docker compose up -d --wait --wait-timeout 180 $(APPS)
+	$(MAKE) -s ca
 	$(MAKE) -s infra
 	$(PY) -W ignore -m splitrestore.cli prepare
+
+ca: ## Copy the public CA certificate for programs on this Mac
+	@mkdir -p var
+	docker compose cp private-api:/ca/ca.crt var/ca.crt
 
 infra: ## Create the AWS resources in the local emulator
 	@mkdir -p var
@@ -99,4 +104,4 @@ clean: ## Remove this project's containers, volumes, images and build files (res
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
 	@echo "Clean. Results and documents were kept."
 
-.PHONY: help check-tools setup images model up infra smoke demo demo-cli test-unit test experiments-fast experiments cloudsim vm-snapshot clean
+.PHONY: ca help check-tools setup images model up infra smoke demo demo-cli test-unit test experiments-fast experiments cloudsim vm-snapshot clean

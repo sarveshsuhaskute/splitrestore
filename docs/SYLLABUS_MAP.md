@@ -40,6 +40,6 @@ The module titles below follow the usual structure of BCSE408L Cloud Computing. 
 
 | Goal | What the project does | What is missing |
 |---|---|---|
-| **Confidentiality** | Random local passwords in `.env`, which git ignores. Ports bound to 127.0.0.1. Fake customers only. The app role cannot read backups | No encryption at rest and no TLS between local containers |
-| **Integrity** | The main topic. Nine correctness rules, a payment ledger as an independent witness, a control run without a disaster | Backups are not signed. Attacks are out of scope |
+| **Confidentiality** | Random local passwords in `.env`, which git ignores. Ports bound to 127.0.0.1. Fake customers only. The app role cannot read backups. Files, queue and PostgreSQL backups are encrypted (AES-256-GCM). The private stores accept only TLS | The ledger, the recorder and the emulator use plain HTTP inside the local network. DynamoDB backups are left to the service |
+| **Integrity** | The main topic. Nine correctness rules, a payment ledger as an independent witness, a control run without a disaster. A changed or swapped encrypted backup is refused at restore | Attacks are otherwise out of scope |
 | **Availability** | Tested backups and restores, measured RPO and RTO, automatic container restarts, at-least-once messages | One machine, so no replication and no failover |

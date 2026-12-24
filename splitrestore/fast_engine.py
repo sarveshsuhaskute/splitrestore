@@ -34,8 +34,10 @@ def settle(ctx, backend):
 
 
 class FastEngine:
-    def __init__(self, log, cfg=None):
+    def __init__(self, log, cfg=None, ledger_detail="full"):
         self.log = log
+        self.options = log.meta.get("options", ())
+        self.ledger_detail = ledger_detail  # what the repair step can read from the payment company
         self.cfg = cfg or rules_file()
         self.truth = Truth(log)
         self.evaluations = 0
@@ -52,8 +54,10 @@ class FastEngine:
         self.evaluations += 1
         cuts = cuts or plan.cuts(self.log)
         backend = MemoryBackend(self.restored(cuts))
-        ctx = Ctx(backend)
-        repairs = repair(ctx) if plan.repair else []
+        ctx = Ctx(backend, options=self.options)
+        repairs = repair(ctx, self.ledger_detail) if plan.repair else []
+        if "outbox" in self.options:
+            handlers.relay(ctx)  # the app does this when it starts
         dropped = settle(ctx, backend)
         return Outcome(plan, cuts, assess(backend.s, self.truth, cuts, self.cfg), backend.s, repairs, dropped)
 

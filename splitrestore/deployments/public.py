@@ -1,11 +1,12 @@
 """PUBLIC style deployment on the AWS emulator: Lambda, DynamoDB, S3 and SQS."""
 import json
+import time
 import uuid
 
-from medroute.aws import BACKUP_BUCKET, BUCKET, QUEUE, TABLES, AwsBackend, client, to_item
+from medroute.aws import BACKUP_BUCKET, BUCKET, QUEUE, TABLES, AwsBackend, client, from_item, to_item
 
 from ..safety import UnsafeTarget, assert_emulator, assert_owned
-from .base import Deployment, wait_for
+from .base import PAGE, Deployment, wait_for
 
 
 class PublicDeployment(Deployment):
@@ -55,7 +56,7 @@ class PublicDeployment(Deployment):
                 "Variables": {**env, "GENERATION": uuid.uuid4().hex[:8]}})
             wait_for(lambda: self.lam.get_function_configuration(FunctionName=fn).get("LastUpdateStatus", "Successful")
                      == "Successful", 180, f"{fn} update")
-        self.request("ping", None)
+        self.request("startup", None)  # sends open outbox jobs again if that protection is on
         self._trigger(True)
 
     def request(self, kind, body):
@@ -106,9 +107,19 @@ class PublicDeployment(Deployment):
                 while pending:
                     pending = self.ddb.batch_write_item(RequestItems=pending).get("UnprocessedItems")
 
-    def backup(self, store, backup_id):
+    def count(self, store):
+        return self.ddb.scan(TableName=TABLES[store], Select="COUNT")["Count"]
+
+    def pages(self, store):
+        for page in self.ddb.get_paginator("scan").paginate(TableName=TABLES[store], ConsistentRead=True,
+                                                            PaginationConfig={"PageSize": PAGE}):
+            yield {i["pk"]["S"]: from_item(i) for i in page["Items"]}
+
+    def backup(self, store, backup_id, seconds=0, method="snapshot"):
         if store == "files":
-            return self.backup_files(backup_id)
+            return self.backup_files(backup_id, seconds)
+        if method == "scan" and store in TABLES:
+            return self.backup_scan(store, backup_id, seconds)
         if store == "queue":
             msgs = self.read("queue")
             self.put_backup(f"{backup_id}/queue", msgs)
@@ -116,6 +127,7 @@ class PublicDeployment(Deployment):
         arn = self.ddb.create_backup(TableName=TABLES[store], BackupName=f"{backup_id}-{store}")["BackupDetails"]["BackupArn"]
         wait_for(lambda: self.ddb.describe_backup(BackupArn=arn)["BackupDescription"]["BackupDetails"]["BackupStatus"]
                  == "AVAILABLE", 180, "table backup")
+        time.sleep(seconds)  # the service copies in the background; the content is fixed when the backup starts
         self.put_backup(f"{backup_id}/{store}", {"arn": arn})
         return self.ddb.describe_backup(BackupArn=arn)["BackupDescription"].get("SourceTableDetails", {}).get("ItemCount")
 
@@ -132,8 +144,11 @@ class PublicDeployment(Deployment):
             return self.restore_files(backup_id)
         if store == "queue":
             return self.load("queue", self.get_backup(f"{backup_id}/queue"))
-        table = TABLES[store]
-        self.ddb.restore_table_from_backup(TargetTableName=table, BackupArn=self.get_backup(f"{backup_id}/{store}")["arn"])
+        table, saved = TABLES[store], self.get_backup(f"{backup_id}/{store}")
+        if "scan" in saved:
+            self._create_table(table)
+            return self.load(store, saved["scan"])
+        self.ddb.restore_table_from_backup(TargetTableName=table, BackupArn=saved["arn"])
         wait_for(lambda: self.ddb.describe_table(TableName=table)["Table"]["TableStatus"] == "ACTIVE", 180, table)
 
     def read(self, store):
@@ -159,7 +174,9 @@ class PublicDeployment(Deployment):
     def drop_backup(self, backup_id):
         for s in TABLES:
             try:
-                self.ddb.delete_backup(BackupArn=self.get_backup(f"{backup_id}/{s}")["arn"])
+                saved = self.get_backup(f"{backup_id}/{s}")
+                if "arn" in saved:
+                    self.ddb.delete_backup(BackupArn=saved["arn"])
             except self.backend.files.c.exceptions.NoSuchKey:
                 pass
         super().drop_backup(backup_id)

@@ -6,7 +6,9 @@ stores. It cannot bring back a prescription file or a temperature reading that n
 from medroute.handlers import HOT_LIMIT_DC
 
 
-def repair(ctx) -> list[str]:
+def repair(ctx, detail="full") -> list[str]:
+    """`detail` says what the payment company stores: "full" includes customer name and box number,
+    "minimal" only the order number and the amount."""
     done = []
     captures = {}
     for key in ctx.list("ledger", "capture/"):
@@ -15,6 +17,8 @@ def repair(ctx) -> list[str]:
     # 1. Rebuild orders and boxes that the payment company still knows about.
     for key in ctx.list("ledger", "payment/"):
         p = ctx.get("ledger", key)
+        if detail == "minimal":
+            p = {"order_id": p["order_id"], "amount": p["amount"], "box_id": "", "customer_name": ""}
         oid, box_id = p["order_id"], p["box_id"]
         if ctx.get("orders", f"order/{oid}") is None:
             ctx.put("orders", f"order/{oid}",
@@ -22,7 +26,7 @@ def repair(ctx) -> list[str]:
                      "status": "PAID", "prescription_key": f"prescriptions/{oid}"},
                     "order rebuilt from payment ledger", cause=("ledger", key))
             done.append(f"Rebuilt order {oid} from the payment ledger")
-        if ctx.get("orders", f"box/{box_id}") is None:
+        if box_id and ctx.get("orders", f"box/{box_id}") is None:
             ctx.put("orders", f"box/{box_id}",
                     {"box_id": box_id, "order_id": oid, "customer_name": p["customer_name"], "status": "SAFE"},
                     "box rebuilt from payment ledger", cause=("orders", f"order/{oid}"))

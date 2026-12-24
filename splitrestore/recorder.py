@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException
 app = FastAPI(title="SplitRestore event recorder")
 lock = threading.Lock()
 runs = {}
+options = {}  # deployment -> protections the app switches on when it starts
 
 
 def vtime(run):
@@ -23,6 +24,17 @@ def health():
     return {"ok": True}
 
 
+@app.get("/options/{name}")
+def get_options(name: str):
+    return {"options": options.get(name, [])}
+
+
+@app.post("/options/{name}")
+def set_options(name: str, body: dict):
+    options[name] = sorted(body["options"])
+    return {"options": options[name]}
+
+
 @app.post("/runs/{name}/start")
 def start(name: str, body: dict):
     with lock:
@@ -32,12 +44,14 @@ def start(name: str, body: dict):
 
 
 @app.post("/runs/{name}/events")
-def add(name: str, e: dict):
+def add(name: str, events: list[dict]):
+    """Writes of one transaction arrive in one list, so no backup mark can fall between them."""
     with lock:
         run = runs.get(name)
         if not run or not run["active"]:
             return {"recorded": False}
-        run["events"].append({**e, "vtime": vtime(run)})
+        now = vtime(run)
+        run["events"] += [{**e, "vtime": now, "together": i > 0} for i, e in enumerate(events)]
         return {"recorded": True, "seq": len(run["events"])}
 
 

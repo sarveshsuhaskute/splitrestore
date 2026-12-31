@@ -1,0 +1,53 @@
+# SplitRestore as a permanent check: reads all stores every 10 s and gives the number of broken rules to Prometheus.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checker
+spec:
+  replicas: 1
+  strategy: {type: Recreate}  # two checkers would report everything twice
+  selector:
+    matchLabels: {app: checker}
+  template:
+    metadata:
+      labels: {app: checker}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9000"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: checker
+          image: medroute-app
+          imagePullPolicy: IfNotPresent
+          command: [python, -m, splitrestore.cluster, watch, --every, "10"]
+          envFrom:
+            - configMapRef: {name: app-config}
+            - secretRef: {name: app-secrets}
+            - secretRef: {name: backup-secrets}
+          ports:
+            - {name: metrics, containerPort: 9000}
+          volumeMounts:
+            - {name: ca, mountPath: /ca, readOnly: true}
+          startupProbe:
+            httpGet: {path: /metrics, port: metrics}
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:  # not ready if the last successful look is older than 90 s
+            exec: {command: [python, -m, splitrestore.cluster, alive]}
+            periodSeconds: 20
+            timeoutSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 160Mi}
+            limits: {cpu: "1", memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: ca
+          configMap: {name: ca}

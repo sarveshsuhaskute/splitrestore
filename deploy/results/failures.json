@@ -1,0 +1,259 @@
+{
+ "tests": {
+  "baseline": {
+   "prediction": "No failed request, no alert, no broken rule.",
+   "runs": [
+    {
+     "requests": 360,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 14.3,
+     "orders": 120,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "broken_rules": {},
+     "alerts": [],
+     "detected_s": null,
+     "recovered_s": null
+    }
+   ]
+  },
+  "worker": {
+   "prediction": "A new pod within seconds. Its unfinished job goes back to the queue and runs again. No order is lost or charged twice. No alert.",
+   "runs": [
+    {
+     "detected_s": 0.1,
+     "recovered_s": 2.3,
+     "detected_by": "Kubernetes",
+     "requests": 300,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 12.1,
+     "orders": 100,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "broken_rules": {},
+     "alerts": []
+    },
+    {
+     "detected_s": 0.1,
+     "recovered_s": 2.3,
+     "detected_by": "Kubernetes",
+     "requests": 300,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 13.7,
+     "orders": 100,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "broken_rules": {},
+     "alerts": []
+    },
+    {
+     "detected_s": 0.1,
+     "recovered_s": 1.8,
+     "detected_by": "Kubernetes",
+     "requests": 300,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 14.0,
+     "orders": 100,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "broken_rules": {},
+     "alerts": []
+    }
+   ]
+  },
+  "api": {
+   "prediction": "The other pod keeps answering. Only requests inside the killed pod fail, and one more try succeeds. No alert.",
+   "runs": [
+    {
+     "detected_s": 0.1,
+     "recovered_s": 2.6,
+     "detected_by": "Kubernetes",
+     "requests": 300,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 13.1,
+     "orders": 100,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "broken_rules": {},
+     "alerts": []
+    },
+    {
+     "detected_s": 0.1,
+     "recovered_s": 2.7,
+     "detected_by": "Kubernetes",
+     "requests": 300,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 12.3,
+     "orders": 100,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "broken_rules": {},
+     "alerts": []
+    },
+    {
+     "detected_s": 0.1,
+     "recovered_s": 2.6,
+     "detected_by": "Kubernetes",
+     "requests": 300,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 12.2,
+     "orders": 100,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "broken_rules": {},
+     "alerts": []
+    }
+   ]
+  },
+  "no-workers": {
+   "prediction": "Customers notice nothing, no request fails. The queue grows, and JobsNotProcessed fires after about 45 s (12 s for 50 jobs + 30 s).",
+   "runs": [
+    {
+     "detected_s": 53.5,
+     "recovered_s": 39.7,
+     "detected_by": "JobsNotProcessed",
+     "jobs_waiting_at_alert": 202.0,
+     "requests": 720,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 13.4,
+     "orders": 240,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "broken_rules": {},
+     "alerts": [
+      "JobsNotProcessed"
+     ]
+    }
+   ]
+  },
+  "queue": {
+   "prediction": "Checkouts fail. ApiFailing fires after about 30 s. When the queue is back, all saved orders are completed.",
+   "runs": [
+    {
+     "detected_s": 23.5,
+     "recovered_s": 9.3,
+     "detected_by": "ApiFailing",
+     "alert_ended_s": 70.1,
+     "requests": 778,
+     "failed_first_try": 129,
+     "lost_requests": 122,
+     "errors": [
+      "HTTP 500"
+     ],
+     "p95_ms": 21.8,
+     "orders": 300,
+     "unfinished_orders": 122,
+     "double_charges": 0,
+     "broken_rules": {
+      "paid_order_is_finished": 122
+     },
+     "found_by_checker": {
+      "paid_order_is_finished": 122
+     },
+     "repair": "restart of the API",
+     "repair_s": 27.0,
+     "unfinished_after_repair": 0,
+     "broken_after_repair": {},
+     "alerts": [
+      "ApiFailing",
+      "DataIncorrect"
+     ]
+    }
+   ]
+  },
+  "release": {
+   "prediction": "The new pod never becomes ready, so the old pods stay and no request fails. Kubernetes reports the failure after 60 s, but does not roll back by itself.",
+   "runs": [
+    {
+     "detected_s": 61.3,
+     "recovered_s": 0.1,
+     "detected_by": "Deployment status (progressDeadlineSeconds)",
+     "ready_during_failure": [
+      true,
+      true,
+      false
+     ],
+     "reason": "503 {\"detail\":\"OperationalError: connection failed: connection to server at \\\"10.244.0.17\\\", port 5432 failed: FATAL:  database \\\"medroute_ordres\\\" does not exist\"}",
+     "requests": 402,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 38.8,
+     "orders": 134,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "broken_rules": {},
+     "alerts": []
+    }
+   ]
+  },
+  "restore": {
+   "prediction": "All pods are ready and all requests work, but orders without prescriptions and payments without orders exist. Only DataIncorrect fires.",
+   "runs": [
+    {
+     "detected_s": 20.8,
+     "recovered_s": 5.1,
+     "detected_by": "DataIncorrect",
+     "requests": 240,
+     "failed_first_try": 0,
+     "lost_requests": 0,
+     "errors": [],
+     "p95_ms": 27.8,
+     "broken_before_the_disaster": {},
+     "orders_before": 220,
+     "orders": 226,
+     "unfinished_orders": 0,
+     "double_charges": 0,
+     "health_after_restore": {
+      "pods_not_ready": 0,
+      "restarts": 0.0,
+      "scrape_targets_down": 0.0,
+      "failed_requests": 0,
+      "requests": 240,
+      "jobs_waiting": 0.0,
+      "firing_alerts": [
+       "DataIncorrect"
+      ]
+     },
+     "broken_rules": {
+      "order_has_prescription": 122,
+      "completed_order_has_invoice": 121,
+      "payment_has_order": 74
+     },
+     "repair": "SplitRestore's repair step, 417 corrections",
+     "repair_s": 4.2,
+     "broken_after_repair": {
+      "order_has_prescription": 196
+     },
+     "alerts": [
+      "DataIncorrect"
+     ]
+    }
+   ]
+  }
+ },
+ "settings": {
+  "machine": "Apple M3 Pro, 18 GB RAM, macOS 27.0",
+  "docker": "Docker 29.6.2, 12 CPUs, 7.7 GiB, 13 containers running",
+  "kubernetes": "v1.37.0 in kind, one node",
+  "load": "4 new customers per second (release: 2), three requests each",
+  "app": "2 API pods, 2 workers, every write of a worker takes an invented 0.1 s",
+  "prometheus": "scrape and evaluation every 5 s"
+ }
+}

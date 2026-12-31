@@ -1,0 +1,13 @@
+# One node, because this is one laptop. Several "nodes" would share the same disk, power and Docker engine,
+# so they would look like high availability without being it.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: medroute
+nodes:
+  - role: control-plane
+    # Fixed by digest, so every start gives the same Kubernetes version (1.37.0)
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings:  # address on the Mac -> NodePort of a Service. 127.0.0.1 keeps other computers out
+      - {listenAddress: 127.0.0.1, hostPort: 47410, containerPort: 30080}  # API
+      - {listenAddress: 127.0.0.1, hostPort: 47411, containerPort: 30090}  # Prometheus
+      - {listenAddress: 127.0.0.1, hostPort: 47412, containerPort: 30030}  # Grafana

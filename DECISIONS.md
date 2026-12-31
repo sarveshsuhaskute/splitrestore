@@ -39,3 +39,27 @@
 | 35 | In E9 every write of a worker takes 0.15 s longer | Without this invented delay one worker is already faster than the measurement, and scaling could not be seen. |
 | 36 | The first trial of E8 was thrown away | A pacing error let the naive export run up to 66 s instead of 6 s. |
 | 37 | Each API pod uses 6 threads and 12 database connections | With 12 threads, four pods used up PostgreSQL's 100 connections and requests failed. |
+
+## Kubernetes platform (`deploy/`)
+
+| # | What we chose | The alternative | Why |
+|---|---|---|---|
+| 38 | A new folder `deploy/` with kind. The k3s cluster of experiment E9 stays as it is | Extending `infra/k8s` | E9 belongs to the measured results of the course report. In E9 only the app runs in the cluster, here the stores do too. |
+| 39 | One node | Three kind nodes | All nodes would be containers on the same laptop. It would look like high availability without being it. |
+| 40 | StatefulSet for PostgreSQL, RabbitMQ, SeaweedFS and the ledger, one pod each | Deployment, or several replicas | They need a fixed name and always the same disk. Two PostgreSQL pods would be two different databases, because nothing copies the data between them. |
+| 41 | The app starts with `--child`, without its supervisor | The command of Compose | The supervisor would be process 1. It ignored SIGTERM (stopping took 30.2 s and ended with a kill, instead of 0.4 s) and would hide crashes from Kubernetes. |
+| 42 | Idempotency key and outbox are switched on | Off, as in the Compose version | Kubernetes may stop a pod in the middle of a job. The job then runs twice, and without the key the customer pays twice. |
+| 43 | Liveness never looks at the stores. Readiness looks at them only until the first success | Checking the stores every time | If PostgreSQL is down, restarting the API does not help. If readiness failed too, all API pods would leave the Service at once, and one broken store would become a complete outage. |
+| 44 | Secrets are random and created by the script directly in the cluster | A Secret file in Git, or a secret manager | base64 is not encryption, so a file in Git is a leak. A secret manager is too much for a laptop. |
+| 45 | Kustomize adds a hash to the name of the ConfigMap | A plain ConfigMap | The app reads its settings only at the start. A new name replaces the pods, a changed plain ConfigMap would not. |
+| 46 | `/halt` and `/restart` are switched off in the cluster | Leaving them on | Through the Service any customer could stop a pod. |
+| 47 | Metrics have their own port, which is not part of the Service | `/metrics` next to the customer addresses | Customers must not be able to read them. |
+| 48 | The charts `prometheus` and `grafana` | `kube-prometheus-stack` | The big chart adds an operator, its own resource types and dozens of alerts. We have three alerts and want to explain each of them. |
+| 49 | No Alertmanager | Sending e-mails or chat messages | Nobody is on call for a laptop. Prometheus itself shows which alerts fire. A real system needs it, to group alerts and to reach a person. |
+| 50 | Three alerts about what customers notice | An alert for every cause | An alert must mean that somebody has to act. A single killed pod is repaired by Kubernetes and should wake nobody. |
+| 51 | The checker counts a problem only if two looks in a row find it, and ignores open jobs while the queue is not empty | Reporting every look | It reads the stores while customers write. An order can be seen before its invoice, which is normal and not damage. |
+| 52 | If the checker cannot read the stores, its result disappears and the dashboard shows UNKNOWN | Keeping the last value | An old green light is the mistake this project warns about (see 28). |
+| 53 | A backup is good only after it was read back and decrypted completely | Trusting that the upload succeeded | A backup that nobody has read is a hope. Its age is counted from the START, because later writes may be missing. |
+| 54 | Scraping every 5 s | 15 to 60 s, as usual | The tests should measure the failure and not the waiting time. It costs more memory and disk. |
+| 55 | Memory: the request is above the highest use in all failure tests, the limit leaves clearly more room. CPU: the request is near normal use, the limit is generous | Guessing, or no limits | Too much CPU only makes a container slower. Too much memory gets it killed. Highest use in MiB: API 80, worker 58, checker 135, PostgreSQL 142, RabbitMQ 121, SeaweedFS 454, ledger 37, Grafana 447. Grafana had only 512 at first, which was too close. |
+| 56 | The outbox is still sent only when the API starts | Sending it again every few seconds | Found by the test "Stop the queue": 122 paid orders waited until the API was restarted. It is a weakness of the app and not of the platform, so it is reported here and not hidden. |

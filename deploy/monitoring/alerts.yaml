@@ -1,0 +1,34 @@
+# Three alerts. Each one means that customers are affected and that somebody has to act.
+# `for` is how long the condition must stay true. It filters short spikes and delays the alert by the same time.
+groups:
+  - name: medroute
+    rules:
+      # Symptom, not cause: it does not matter here WHICH store is down. absent() catches the case that no API pod is left:
+      # then there are no errors to count, and a rule about errors alone would stay silent.
+      - alert: ApiFailing
+        expr: |
+          sum(rate(medroute_http_requests_total{code="500"}[1m])) / sum(rate(medroute_http_requests_total[1m])) > 0.05
+          or absent(medroute_http_requests_total)
+        for: 15s
+        labels: {severity: critical}
+        annotations:
+          summary: More than 5 percent of the customer requests fail, or no API pod is running
+          action: "Look at the pods first (kubectl -n medroute get pods), then at the API log"
+
+      # Customers get a quick "ok" while their orders wait. The API looks healthy during this failure.
+      - alert: JobsNotProcessed
+        expr: sum(rabbitmq_queue_messages) > 50 or absent(rabbitmq_queue_messages)
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: More than 50 jobs are waiting, or the queue is gone
+          action: "Are the workers running? Are they failing? Is RabbitMQ up?"
+
+      # The reason for this project. Every pod can be ready while this is true. No `for`: the checker reports a problem
+      # only after it was seen twice.
+      - alert: DataIncorrect
+        expr: sum by (rule, category) (splitrestore_broken_rules) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $value }} records break the rule {{ $labels.rule }}"
+          action: "Do not trust green pods. Stop new writes, compare the backup times, run the repair step"

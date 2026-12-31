@@ -111,6 +111,18 @@ cloudsim: ## Extra: recovery time against the number of VMs
 vm-snapshot: ## Extra: Linux VM snapshot and restore with Lima
 	bash extras/vm-snapshot/run.sh
 
+platform-up: ## Kubernetes: create the local cluster and start app, stores and monitoring
+	bash deploy/platform.sh up
+
+platform-down: ## Kubernetes: delete the cluster and the images built for it, nothing else
+	bash deploy/platform.sh down
+
+platform-check: ## Kubernetes: check the files and alert rules without a cluster
+	PYTHON="$(CURDIR)/$(PY)" bash deploy/validate.sh
+
+platform-break: ## Kubernetes: break the platform on purpose and measure it (about 15 minutes)
+	$(PY) -u deploy/failure_tests.py
+
 clean: ## Remove this project's containers, volumes, images and build files (results are kept)
 	-docker ps -aq --filter network=splitrestore-net --filter name=floci-aws-medroute | xargs docker rm -f
 	docker compose --profile tools --profile k8s down -v --remove-orphans
@@ -119,4 +131,4 @@ clean: ## Remove this project's containers, volumes, images and build files (res
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
 	@echo "Clean. Results and documents were kept."
 
-.PHONY: ca help check-tools setup images model up infra smoke demo demo-cli k8s k8s-run test-unit test experiments-fast experiments cloudsim vm-snapshot clean
+.PHONY: platform-up platform-down platform-check platform-break ca help check-tools setup images model up infra smoke demo demo-cli k8s k8s-run test-unit test experiments-fast experiments cloudsim vm-snapshot clean

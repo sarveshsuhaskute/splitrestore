@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+spec:
+  clusterIP: None
+  selector: {app: rabbitmq}
+  ports:
+    - {name: amqps, port: 5671}
+---
+apiVersion: apps/v1
+kind: StatefulSet  # RabbitMQ keeps its data in a folder named after its host. With a new name after every restart it would start empty
+metadata:
+  name: rabbitmq
+spec:
+  serviceName: rabbitmq
+  replicas: 1
+  selector:
+    matchLabels: {app: rabbitmq}
+  template:
+    metadata:
+      labels: {app: rabbitmq}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "15692"  # RabbitMQ's own numbers, including the length of the queue
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4.3.9-management-alpine
+          env:
+            - {name: RABBITMQ_DEFAULT_USER, value: medroute}
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom: {secretKeyRef: {name: store-secrets, key: RABBITMQ_PASSWORD}}
+          ports:
+            - {name: amqps, containerPort: 5671}
+            - {name: metrics, containerPort: 15692}
+          startupProbe:
+            tcpSocket: {port: amqps}
+            periodSeconds: 2
+            failureThreshold: 90
+          readinessProbe:
+            tcpSocket: {port: amqps}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: amqps}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/rabbitmq}
+            - {name: certs, mountPath: /certs, readOnly: true}
+            - {name: config, mountPath: /etc/rabbitmq/conf.d/20-tls.conf, subPath: 20-tls.conf, readOnly: true}
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: certs
+          secret: {secretName: rabbitmq-tls, defaultMode: 0440}
+        - name: config
+          configMap: {name: rabbitmq-config}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 1Gi}}

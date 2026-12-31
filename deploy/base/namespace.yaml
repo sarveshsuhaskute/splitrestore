@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: medroute
+  labels:
+    # The API server refuses every pod here that could run as root or gain extra rights.
+    pod-security.kubernetes.io/enforce: restricted

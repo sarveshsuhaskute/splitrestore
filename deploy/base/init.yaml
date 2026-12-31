@@ -1,0 +1,38 @@
+# Creates databases, tables, buckets and the queue if they are missing. It never deletes anything.
+# A Job runs until it succeeds once. The API stays "not ready" until the tables exist, so no other waiting is needed.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: init
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels: {app: init}
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: init
+          image: medroute-app
+          imagePullPolicy: IfNotPresent
+          command: [python, -m, splitrestore.cluster, init]
+          envFrom:
+            - configMapRef: {name: app-config}
+            - secretRef: {name: app-secrets}
+            - secretRef: {name: backup-secrets}
+          volumeMounts:
+            - {name: ca, mountPath: /ca, readOnly: true}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: "1", memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: ca
+          configMap: {name: ca}

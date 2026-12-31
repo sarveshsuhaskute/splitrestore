@@ -65,6 +65,57 @@ Do not use the disaster demo while `make test`, `make experiments` or `make k8s`
 | `experiments/`, `results/` | Scripts, raw CSV files, charts and tables |
 | `extras/` | CloudSim Plus simulation, Linux VM snapshot test |
 
+## The private version on Kubernetes
+
+The same private app also runs on a local [kind](https://kind.sigs.k8s.io) cluster, with Prometheus, Grafana and SplitRestore as a permanent check.
+It answers one question: **what do normal health checks miss?** After a restore every pod can be ready and every request can work, while the data is
+wrong. Only the metric `splitrestore_broken_rules` shows it.
+
+You need `brew install kind helm kubeconform` and about 3 GB of free memory in Docker. It does not replace the Compose version, and both can run at
+the same time.
+
+| Command | What it does |
+|---|---|
+| `make platform-up` | Creates the cluster and starts everything. Run it again after a change |
+| `make platform-down` | Deletes this cluster with its data and the images built for it, nothing else |
+| `make platform-check` | Checks the Kubernetes files and tests the alert rules, without a cluster. CI does the same |
+| `make platform-break` | Breaks the platform on purpose and measures it (about 15 minutes). It empties the stores in the cluster |
+
+Grafana: <http://127.0.0.1:47412/d/medroute> · Prometheus alerts: <http://127.0.0.1:47411/alerts> · API: <http://127.0.0.1:47410/status>
+
+```mermaid
+flowchart LR
+  user([Customer]) -->|127.0.0.1:47410| svc
+  subgraph kind[kind cluster, one node]
+    subgraph app[namespace medroute]
+      svc[Service api] --> api[Deployment api<br/>2 pods]
+      api --> pg[(StatefulSet<br/>postgres)]
+      api --> s3[(StatefulSet<br/>seaweedfs)]
+      api --> mq[[StatefulSet<br/>rabbitmq]]
+      api --> pay[(StatefulSet ledger<br/>external payment company)]
+      mq --> worker[Deployment worker<br/>2 pods]
+      worker --> pg & s3 & pay
+      backup[CronJob backup<br/>every 10 minutes] --> pg & s3
+      checker[Deployment checker<br/>SplitRestore rules] -. reads .-> pg & s3 & mq & pay
+    end
+    subgraph mon[namespace monitoring]
+      prom[Prometheus<br/>3 alerts] --> graf[Grafana<br/>1 dashboard]
+    end
+    prom -. scrapes .-> api & worker & mq & checker
+  end
+```
+
+| Alert | Fires when | Why it matters |
+|---|---|---|
+| ApiFailing | More than 5 percent of the requests fail, or no API pod is left | Customers see errors |
+| JobsNotProcessed | More than 50 jobs wait, or the queue is gone | Customers see "ok" but their orders do not move |
+| DataIncorrect | At least one record breaks a correctness rule | Everything looks healthy and the data is wrong |
+
+Results: [measured failures](deploy/results/FAILURES.md) · [incident report of the restore](deploy/INCIDENT.md) · choices 38 and following in [DECISIONS.md](DECISIONS.md)
+
+**This is not ready for production.** It is one laptop, one node and one copy of every store. If the node stops, everything stops. The backups are in the
+same SeaweedFS as the files they protect, so they do not survive the loss of that disk. The passwords are Kubernetes Secrets, which are encoded and not encrypted.
+
 ## Documents
 
 [Report](docs/REPORT.md) · [Guide through the code](docs/CODE_GUIDE.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Viva questions](docs/VIVA.md) · [Slides](docs/SLIDES.md) · [Syllabus map](docs/SYLLABUS_MAP.md) ·

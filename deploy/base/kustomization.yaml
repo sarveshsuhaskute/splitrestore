@@ -1,0 +1,43 @@
+# `kubectl kustomize deploy/base` prints exactly what is sent to the cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: medroute
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - rabbitmq.yaml
+  - seaweedfs.yaml
+  - ledger.yaml
+  - init.yaml
+  - api.yaml
+  - worker.yaml
+  - checker.yaml
+  - backup.yaml
+
+# Kustomize adds a hash of the content to the name of a generated ConfigMap. A changed value gives a new name, the
+# Deployments then point to the new name, and the pods are replaced. A plain ConfigMap would change without a restart,
+# and the app reads its settings only when it starts.
+configMapGenerator:
+  - name: app-config
+    literals:
+      - SR_S3_URL=https://seaweedfs:8333
+      - SR_LEDGER_URL=http://ledger:8000
+      - SR_CA_FILE=/ca/ca.crt
+      # Kubernetes may kill a pod at any moment, so a job can run twice. Without these two protections a customer
+      # could be charged twice, or a job could be forgotten.
+      - SR_APP_OPTIONS=idempotency,outbox
+      # /halt and /restart let anybody stop a pod. Here only Kubernetes starts and stops the app.
+      - SR_ADMIN=off
+      - SR_METRICS_PORT=9000
+      # Each thread holds two database connections and PostgreSQL allows 100. Three API pods (during an update) use 36.
+      - SR_API_THREADS=6
+      # Invented: every write of a worker takes 0.1 s longer, like a slow payment company. Without it the queue is
+      # empty before anybody can look at it.
+      - SR_STEP_SECONDS=0.1
+  - name: rabbitmq-config
+    files: [20-tls.conf=rabbitmq.conf]
+
+# Secrets are not here on purpose. platform.sh creates them with random values directly in the cluster.
+images:
+  - name: medroute-app
+    newTag: 1.0.0

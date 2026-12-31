@@ -1,0 +1,66 @@
+# Unit tests for alerts.yaml: `promtool test rules` plays invented numbers and checks which alerts fire, without a cluster.
+rule_files: [alerts.yaml]
+evaluation_interval: 5s
+tests:
+  - name: one failed request in a hundred is not an alert, ten in a hundred are
+    interval: 5s
+    input_series:
+      - {series: 'medroute_http_requests_total{kind="checkout",code="200"}', values: '0+99x24 2376+90x36'}
+      - {series: 'medroute_http_requests_total{kind="checkout",code="500"}', values: '0+1x24 24+10x36'}
+      - {series: rabbitmq_queue_messages, values: '0x60'}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: ApiFailing, exp_alerts: []}
+      - eval_time: 4m
+        alertname: ApiFailing
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: More than 5 percent of the customer requests fail, or no API pod is running
+              action: "Look at the pods first (kubectl -n medroute get pods), then at the API log"
+  - name: no API pod at all is an alert although there is no error to count
+    interval: 5s
+    input_series:
+      - {series: 'medroute_http_requests_total{kind="checkout",code="200"}', values: '0+10x12 stale'}
+      - {series: 'medroute_http_requests_total{kind="checkout",code="500"}', values: '0x12 stale'}
+      - {series: rabbitmq_queue_messages, values: '0x60'}
+    alert_rule_test:
+      - {eval_time: 1m, alertname: ApiFailing, exp_alerts: []}
+      - eval_time: 3m
+        alertname: ApiFailing
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: More than 5 percent of the customer requests fail, or no API pod is running
+              action: "Look at the pods first (kubectl -n medroute get pods), then at the API log"
+  - name: a short peak in the queue is not an alert, a long one is
+    interval: 5s
+    input_series:
+      - {series: 'medroute_http_requests_total{kind="checkout",code="200"}', values: '0+10x60'}
+      - {series: rabbitmq_queue_messages, values: '0x5 80x3 0x15 80x36'}
+    alert_rule_test:
+      - {eval_time: 45s, alertname: JobsNotProcessed, exp_alerts: []}
+      - eval_time: 3m
+        alertname: JobsNotProcessed
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: More than 50 jobs are waiting, or the queue is gone
+              action: "Are the workers running? Are they failing? Is RabbitMQ up?"
+  - name: one wrong record is enough, and it does not matter that everything else is healthy
+    interval: 5s
+    input_series:
+      - {series: 'medroute_http_requests_total{kind="checkout",code="200"}', values: '0+10x60'}
+      - {series: rabbitmq_queue_messages, values: '0x60'}
+      - {series: 'splitrestore_broken_rules{rule="order_has_prescription",category="torn",severity="4"}', values: '0x12 1x48'}
+      - {series: 'splitrestore_broken_rules{rule="charged_once",category="external",severity="5"}', values: '0x60'}
+    alert_rule_test:
+      - {eval_time: 1m, alertname: DataIncorrect, exp_alerts: []}
+      - eval_time: 65s
+        alertname: DataIncorrect
+        exp_alerts:
+          - exp_labels: {severity: critical, rule: order_has_prescription, category: torn}
+            exp_annotations:
+              summary: 1 records break the rule order_has_prescription
+              action: "Do not trust green pods. Stop new writes, compare the backup times, run the repair step"
+      - {eval_time: 65s, alertname: ApiFailing, exp_alerts: []}
+      - {eval_time: 65s, alertname: JobsNotProcessed, exp_alerts: []}

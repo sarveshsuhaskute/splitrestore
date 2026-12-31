@@ -1,0 +1,38 @@
+# Only what this project uses. The chart's other parts are switched off to save memory.
+alertmanager: {enabled: false}  # it would send alerts to people. Nobody is on call for a laptop
+prometheus-node-exporter: {enabled: false}  # the "node" is a container on a Mac
+prometheus-pushgateway: {enabled: false}
+kube-state-metrics:  # tells Prometheus what Kubernetes thinks: which pods are ready, how often they restarted
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {cpu: 200m, memory: 128Mi}
+configmapReload:
+  prometheus:
+    resources:
+      requests: {cpu: 10m, memory: 16Mi}
+      limits: {cpu: 100m, memory: 64Mi}
+server:
+  global:
+    # Short, so that the failure tests measure the failure and not the waiting time. Usual values are 15 to 60 s.
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    evaluation_interval: 5s
+  retention: 7d
+  persistentVolume: {size: 2Gi}
+  service: {type: NodePort, nodePort: 30090}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 768Mi}
+  extraConfigmapMounts:
+    - {name: medroute-alerts, mountPath: /etc/medroute, configMap: medroute-alerts, readOnly: true}
+serverFiles:
+  prometheus.yml:
+    rule_files: [/etc/medroute/alerts.yaml]
+scrapeConfigs:
+  # Pods ask to be measured with the annotation prometheus.io/scrape. cAdvisor gives memory and CPU of every container.
+  kubernetes-api-servers: {enabled: false}
+  kubernetes-nodes: {enabled: false}
+  kubernetes-service-endpoints-slow: {enabled: false}
+  kubernetes-services: {enabled: false}
+  kubernetes-pods-slow: {enabled: false}
+  prometheus-pushgateway: {enabled: false}

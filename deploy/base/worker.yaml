@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: worker}
+  template:
+    metadata:
+      labels: {app: worker}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9000"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30  # after SIGTERM the worker finishes its current job, at most 20 s
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: worker
+          image: medroute-app
+          imagePullPolicy: IfNotPresent
+          command: [python, -m, medroute.service, worker, --child]
+          envFrom:
+            - configMapRef: {name: app-config}
+            - secretRef: {name: app-secrets}
+          ports:
+            - {name: http, containerPort: 8000}
+            - {name: metrics, containerPort: 9000}
+          volumeMounts:
+            - {name: ca, mountPath: /ca, readOnly: true}
+          startupProbe:
+            httpGet: {path: /live, port: http}
+            periodSeconds: 1
+            failureThreshold: 60
+          # No Service sends traffic to a worker: it fetches its jobs itself. Readiness still matters during an update,
+          # because old workers stay until the new ones are connected to the queue.
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 2
+            timeoutSeconds: 3
+          # Fails when the work loop has not moved for 120 s although the process still answers.
+          livenessProbe:
+            httpGet: {path: /live, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: ca
+          configMap: {name: ca}

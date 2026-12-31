@@ -1,0 +1,23 @@
+testFramework: {enabled: false}
+initChownData: {enabled: false}
+rbac: {create: false}
+serviceAccount: {automountServiceAccountToken: false}
+service: {type: NodePort, nodePort: 30030}
+resources:
+  requests: {cpu: 50m, memory: 480Mi}
+  limits: {cpu: "1", memory: 768Mi}
+grafana.ini:
+  # Everybody on this Mac may look, nobody may change anything. The dashboard lives in Git, not in Grafana.
+  auth.anonymous: {enabled: true, org_role: Viewer}
+  analytics: {reporting_enabled: false, check_for_updates: false, check_for_plugin_updates: false}
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - {name: Prometheus, uid: prometheus, type: prometheus, url: "http://prometheus-server", isDefault: true, jsonData: {timeInterval: 5s}}
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - {name: medroute, folder: "", type: file, options: {path: /var/lib/grafana/dashboards/medroute}}
+dashboardsConfigMaps: {medroute: medroute-dashboard}

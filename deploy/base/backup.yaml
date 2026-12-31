@@ -1,0 +1,43 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+spec:
+  schedule: "*/10 * * * *"  # every 10 minutes: the RPO in config/settings.yaml
+  concurrencyPolicy: Forbid  # never two backups at the same time
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels: {app: backup}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: backup
+              image: medroute-app
+              imagePullPolicy: IfNotPresent
+              command: [python, -m, splitrestore.cluster, backup]
+              envFrom:
+                - configMapRef: {name: app-config}
+                - secretRef: {name: app-secrets}
+                - secretRef: {name: backup-secrets}  # the key of the backups. The API and the workers do not get it
+              volumeMounts:
+                - {name: ca, mountPath: /ca, readOnly: true}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 384Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+          volumes:
+            - name: ca
+              configMap: {name: ca}

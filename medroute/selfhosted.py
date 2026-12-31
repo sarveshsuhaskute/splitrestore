@@ -146,6 +146,12 @@ class SelfHostedBackend:
         except Exception:  # also time-outs on an overloaded computer: this must never stop the app from starting
             pass
 
+    def check(self):
+        """Raises an error unless this thread can use both databases and the queue."""
+        for store, pg in self.pg.items():
+            pg.conn.execute(f"select 1 from {TABLES[KINDS[store][0]][0]} limit 1")
+        self._channel()
+
     def publish(self, key, body):
         for attempt in (1, 2):
             try:
@@ -178,4 +184,6 @@ def backend_from_env():
 
 def ctx_from_env():
     url = env("SR_RECORDER_URL", "")
-    return Ctx(backend_from_env(), Recorder(url, "private"), app_options(url, "private"))
+    fixed = env("SR_APP_OPTIONS", "")  # on Kubernetes the protections are part of the configuration
+    options = fixed.split(",") if fixed else app_options(url, "private")
+    return Ctx(backend_from_env(), Recorder(url, "private"), options)
